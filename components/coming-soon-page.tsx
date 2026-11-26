@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { ArrowDown, ArrowRight, ArrowUpRight } from 'lucide-react'
+import { ArrowDown, ArrowRight } from 'lucide-react'
 
 const coverImage =
   'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Gemini_Generated_Image_atraqoatraqoatra-7L9gHGp2XkUXigQEoNmv9wifxKzb6c.jpg'
@@ -21,13 +21,10 @@ export default function ComingSoonPage() {
       <header className="site-header">
         <a className="wordmark" href="#inicio" aria-label="Holy Shirt, inicio">
           <span className="wordmark-name">HOLY SHIRT</span>
-          <span className="wordmark-caption">BUENAS PRENDAS. BUENAS HISTORIAS.</span>
+          <span className="wordmark-caption">THE PIECE YOU DIDN&apos;T KNOW YOU NEEDED</span>
         </a>
         <nav className="site-nav" aria-label="Navegación principal">
           <a href="#catalogo">Catálogo</a>
-          <a className="nav-lookup" href="#consulta">
-            Consulta tu prenda <ArrowUpRight aria-hidden="true" />
-          </a>
         </nav>
       </header>
 
@@ -37,7 +34,6 @@ export default function ComingSoonPage() {
             <img src={coverImage} alt="" fetchPriority="high" />
           </div>
           <div className="hero-copy">
-            <p className="eyebrow"><span className="status-dot" /> ALGO BUENO ESTÁ POR LLEGAR</p>
             <h1 id="hero-title">Nos vemos<br /><span>pronto.</span></h1>
             <p className="hero-tagline">THE PIECE YOU DIDN&apos;T KNOW YOU NEEDED</p>
             <a className="hero-link" href="#catalogo">
@@ -63,7 +59,7 @@ export default function ComingSoonPage() {
           <div className="catalog-bottomline"><span>HOLY SHIRT — EST. 2026</span><span>HECHO PARA SER TUYO</span></div>
         </section>
 
-        <section className="lookup-section" id="consulta" aria-labelledby="lookup-title">
+        <section className="lookup-section" id="consulta" aria-labelledby="lookup-title" hidden>
           <div className="lookup-intro">
             <div className="section-kicker"><span>02</span><span>DESPUÉS DE LA COMPRA</span></div>
             <p className="eyebrow muted-eyebrow">TU PRENDA, A UN CÓDIGO DE DISTANCIA</p>
