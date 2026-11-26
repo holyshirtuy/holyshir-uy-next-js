@@ -21,7 +21,7 @@ export default function ComingSoonPage() {
       <header className="site-header">
         <a className="wordmark" href="#inicio" aria-label="Holy Shirt, inicio">
           <span className="wordmark-name">HOLY SHIRT</span>
-          <span className="wordmark-caption">BUENAS PRENDAS. BUENAS HISTORIAS.</span>
+          <span className="wordmark-caption">THE PIECE YOU DIDN&apos;T KNOW YOU NEEDED</span>
         </a>
         <nav className="site-nav" aria-label="Navegación principal">
           <a href="#catalogo">Catálogo</a>
