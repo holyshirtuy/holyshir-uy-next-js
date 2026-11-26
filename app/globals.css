@@ -203,16 +203,6 @@
   text-decoration: none;
 }
 
-.nav-lookup {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.nav-lookup svg {
-  width: 13px;
-}
-
 .hero {
   position: relative;
   display: flex;
@@ -261,27 +251,13 @@
   letter-spacing: 0.2em;
 }
 
-.status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--gold);
-}
-
 .hero h1 {
   margin: 0;
   font-size: clamp(64px, 11vw, 152px);
   font-weight: 400;
-  letter-spacing: -0.095em;
-  line-height: 0.76;
+  letter-spacing: -0.06em;
+  line-height: 0.82;
   text-transform: lowercase;
-}
-
-.hero h1 span {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-weight: 400;
-  font-style: italic;
-  letter-spacing: -0.09em;
 }
 
 .hero-tagline {
@@ -351,12 +327,6 @@
   line-height: 0.92;
 }
 
-.catalog-content h2 span {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-style: italic;
-  letter-spacing: -0.08em;
-}
-
 .catalog-note {
   width: min(330px, 34%);
   margin-top: 82px;
@@ -391,6 +361,10 @@
   border-top: 1px solid var(--line);
   color: var(--muted-ink);
   font-size: 8px;
+}
+
+.lookup-section[hidden] {
+  display: none;
 }
 
 .lookup-section {
@@ -429,7 +403,6 @@
 
 .lookup-card h3 {
   margin: 24px 0 10px;
-  font-family: Georgia, 'Times New Roman', serif;
   font-size: 33px;
   font-weight: 400;
   letter-spacing: -0.04em;
@@ -526,7 +499,6 @@
   top: 28px;
   right: 30px;
   color: #c7c3b8;
-  font-family: Georgia, 'Times New Roman', serif;
   font-size: 11px;
   line-height: 1.2;
   text-align: center;
@@ -588,10 +560,6 @@
   .site-nav {
     gap: 15px;
     font-size: 9px;
-  }
-
-  .site-nav a:first-child {
-    display: none;
   }
 
   .hero {
