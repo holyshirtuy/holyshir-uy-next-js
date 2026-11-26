@@ -8,20 +8,7 @@ export const metadata: Metadata = {
     'THE PIECE YOU DIDN\'T KNOW YOU NEEDED. Muy pronto: descubre el catálogo Holy Shirt y consulta los detalles de tu prenda.',
   generator: 'Next.js',
   icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
+    icon: '/holy-shirt-favicon.png',
     apple: '/apple-icon.png',
   },
 }
