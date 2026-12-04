@@ -48,7 +48,7 @@ export default function ProductDetailPage({ slug }: { slug: string }) {
       <header className="site-header product-header">
         <Link className="wordmark" href="/" aria-label="Holy Shirt, inicio">
           <span className="wordmark-name">HOLY SHIRT</span>
-          <span className="wordmark-caption">THE PIECE YOU DIDN&apos;T KNOW YOU NEEDED</span>
+          <span className="wordmark-caption font-mono">THE PIECE YOU DIDN&apos;T KNOW YOU NEEDED</span>
         </Link>
         <nav className="site-nav" aria-label="Navegación principal"><Link href="/#catalogo">Catálogo</Link><Link href="/#verificar">Verificar autenticidad</Link></nav>
       </header>
