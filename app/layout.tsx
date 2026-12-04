@@ -1,11 +1,15 @@
 import { Analytics } from '@vercel/analytics/next'
+import { Geist, Geist_Mono } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
+const geistSans = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
+const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
+
 export const metadata: Metadata = {
-  title: 'Holy Shirt — Nos vemos pronto',
+  title: 'Holy Shirt — Prendas con identidad',
   description:
-    'THE PIECE YOU DIDN\'T KNOW YOU NEEDED. Muy pronto: descubre el catálogo Holy Shirt y consulta los detalles de tu prenda.',
+    'Descubre el catálogo Holy Shirt, explora piezas de cada colección y verifica la autenticidad de tu prenda.',
   generator: 'Next.js',
   icons: {
     icon: '/holy-shirt-favicon.png',
@@ -27,8 +31,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="es">
-      <body className="antialiased">
+    <html lang="es" className="bg-background">
+      <body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}>
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

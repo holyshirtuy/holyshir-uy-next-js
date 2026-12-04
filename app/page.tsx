@@ -1,5 +1,5 @@
-import ComingSoonPage from '@/components/coming-soon-page'
+import CatalogPage from '@/components/catalog-page'
 
 export default function Page() {
-  return <ComingSoonPage />
+  return <CatalogPage />
 }
