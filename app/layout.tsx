@@ -3,9 +3,9 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Holy Shirt — Nos vemos pronto',
+  title: 'Holy Shirt — Prendas con identidad',
   description:
-    'THE PIECE YOU DIDN\'T KNOW YOU NEEDED. Muy pronto: descubre el catálogo Holy Shirt y consulta los detalles de tu prenda.',
+    'Descubre el catálogo Holy Shirt, explora piezas de cada colección y verifica la autenticidad de tu prenda.',
   generator: 'Next.js',
   icons: {
     icon: '/holy-shirt-favicon.png',
@@ -27,7 +27,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="es">
+    <html lang="es" className="bg-background">
       <body className="antialiased">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
