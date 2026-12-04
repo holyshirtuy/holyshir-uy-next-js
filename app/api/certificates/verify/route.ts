@@ -23,9 +23,14 @@ function matchesPin(input: string, expected: string) {
 function publicProduct(product: Record<string, unknown>) {
   const publicFields = [
     'id', 'slug', 'name', 'title', 'description', 'category', 'price', 'currency',
-    'image_url', 'images', 'sku', 'color', 'size', 'material', 'collection_id',
+    'image_url', 'images', 'sku', 'color', 'size', 'material', 'collection_id', 'edition_size',
   ]
   return Object.fromEntries(publicFields.flatMap((field) => field in product ? [[field, product[field]]] : []))
+}
+
+function publicCollection(collection: Record<string, unknown>) {
+  const publicFields = ['id', 'name', 'slug', 'description']
+  return Object.fromEntries(publicFields.flatMap((field) => field in collection ? [[field, collection[field]]] : []))
 }
 
 export async function POST(request: Request) {
@@ -40,7 +45,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Ingresa un código de autenticidad válido.' }, { status: 400 })
   }
 
-  const code = body.code.trim()
+  const code = body.code.trim().toUpperCase()
   const pin = 'pin' in body && typeof body.pin === 'string' ? body.pin.trim() : ''
   if (!code || code.length > 128 || pin.length > 128) {
     return NextResponse.json({ error: 'Ingresa un código de autenticidad válido.' }, { status: 400 })
@@ -79,12 +84,12 @@ export async function POST(request: Request) {
       if (typeof collectionId === 'string' || typeof collectionId === 'number') {
         const { data: collectionData, error: collectionError } = await supabase
           .from('collections')
-          .select('id, name, slug, description, image_url')
+          .select('*')
           .eq('id', String(collectionId))
           .maybeSingle()
 
         if (collectionError) throw collectionError
-        collection = collectionData
+        collection = collectionData ? publicCollection(collectionData) : null
       }
     }
 
@@ -92,8 +97,13 @@ export async function POST(request: Request) {
       publicCertificateFields.flatMap((field) => field in certificate ? [[field, certificate[field]]] : []),
     )
 
+    if (publicCertificate.edition_size == null && product?.edition_size != null) {
+      publicCertificate.edition_size = product.edition_size
+    }
+
     return NextResponse.json({ ...publicCertificate, product, collection })
-  } catch {
+  } catch (error) {
+    console.error('[certificates/verify] No se pudo verificar el certificado:', error)
     return NextResponse.json({ error: 'No se pudo verificar el certificado.' }, { status: 500 })
   }
 }
