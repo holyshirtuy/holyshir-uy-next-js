@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import useSWR from 'swr'
 import { ArrowUpRight } from 'lucide-react'
@@ -68,7 +69,7 @@ export default function CatalogPage({ media }: { media?: CampaignMedia }) {
       cta={{ label: t('discoverDrop'), href: '#catalogo' }} />
     <section className="current-release editorial-container" id="catalogo" aria-labelledby="catalog-title">
       <SectionHeading id="catalog-title" kicker="01 / CURRENT RELEASE" title={t('release')} action={
-        <button className="editorial-text-link" type="button" aria-expanded={showCatalog} aria-controls="catalog-filters-panel" onClick={() => setShowCatalog(!showCatalog)}>{t('viewCatalog')} <ArrowUpRight aria-hidden="true" /></button>
+        <Link className="editorial-text-link" href="/catalogo">{t('viewCatalog')} <ArrowUpRight aria-hidden="true" /></Link>
       } />
       <div id="catalog-filters-panel" hidden={!showCatalog}>{showCatalog && <CatalogFilters products={listed} />}</div>
       {isLoading ? <p className="catalog-state release-state" role="status">{t('loadingCatalog')}</p> : error ? <p className="catalog-state catalog-error" role="alert">{t('catalogError')}</p> : single ? <FeaturedProduct product={single} media={media} /> : release.length ? <ProductGrid products={release} /> : <p className="catalog-state">{t('releaseEmpty')}</p>}

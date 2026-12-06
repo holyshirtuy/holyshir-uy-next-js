@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { ProductPhoto } from './product-photo'
+import { ProductGallery } from './product-gallery'
 import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import { imageSources, originalEdition, type Product } from '@/lib/release'
@@ -8,30 +10,30 @@ import { CampaignPhoto, type CampaignMedia } from './campaign-sections'
 import { useSitePreferences } from './site-preferences'
 import { buttonVariants } from './ui/button'
 
-export function ProductPhoto({ sources, alt, priority = false }: { sources: string[]; alt: string; priority?: boolean }) {
-  return <ResilientPhoto key={JSON.stringify(sources)} sources={sources} alt={alt} priority={priority} />
-}
-
-function ResilientPhoto({ sources, alt, priority }: { sources: string[]; alt: string; priority: boolean }) {
-  const { t } = useSitePreferences()
-  const [index, setIndex] = useState(0)
-  if (!sources[index]) return <div className="missing-product-photo">{t('imageUnavailable')}</div>
-  const fail = () => setIndex((current) => current === index ? current + 1 : current)
-  return <img key={sources[index]} src={sources[index]} alt={alt} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined}
-    ref={(image) => { if (image?.complete && (image.naturalWidth <= 1 || image.naturalHeight <= 1)) fail() }}
-    onError={fail} onLoad={(event) => { if (event.currentTarget.naturalWidth <= 1 || event.currentTarget.naturalHeight <= 1) fail() }} />
-}
-
 function productHref(product: Product) {
   return `/producto/${encodeURIComponent(product.slug!.trim())}`
 }
 
-export function FeaturedProduct({ product, media }: { product: Product; media?: CampaignMedia }) {
+export function FeaturedProduct({ product, media, storefront, supporting }: { product: Product; media?: CampaignMedia; storefront?: boolean; supporting?: ReactNode }) {
   const { t, locale } = useSitePreferences()
   const images = imageSources(product)
   const name = product.name ?? product.title ?? t('product')
   const edition = originalEdition(product)
   const preview = media && product.slug === 'remera-oversize-drop-001'
+  if (storefront) return <article className="store-featured">
+    <ProductGallery key={product.slug} product={product} media={media} mode="catalog" name={name} />
+    <div className="store-featured-copy">
+      <p className="section-kicker font-mono">{product.collection?.name ?? product.category}</p>
+      <h2>{name}</h2>
+      {product.price != null && product.currency && <p className="store-price">{formatPrice(product.price, product.currency, locale, true)}</p>}
+      {(product.description || edition) && <div className="store-featured-description">
+        {product.description && <p>{product.description}</p>}
+        {!!edition && <p>{t('editionOf')} {edition} {t('pieces')}.</p>}
+      </div>}
+      <PieceLink product={product} />
+      {supporting}
+    </div>
+  </article>
   return <article className="featured-product">
     <div className="featured-photos">
       {([['01 / FRONT', t('frontPhoto'), images.slice(0, 1), media?.productFront], ['02 / BACK', t('backPhoto'), images.slice(1, 2), media?.productBack]] as const).map(([caption, alt, sources, concept]) => (
@@ -57,9 +59,21 @@ export function FeaturedProduct({ product, media }: { product: Product; media?: 
   </article>
 }
 
-export function ProductCard({ product }: { product: Product }) {
+function PieceLink({ product }: { product: Product }) {
+  const { t } = useSitePreferences()
+  return <Link className={cn(buttonVariants({ size: 'site-control' }), 'campaign-cta')} href={productHref(product)}>{t('viewPiece')}<ArrowUpRight aria-hidden="true" data-icon="inline-end" /></Link>
+}
+
+export function ProductCard({ product, storefront, media }: { product: Product; storefront?: boolean; media?: CampaignMedia }) {
   const { t, locale } = useSitePreferences()
   const name = product.name ?? product.title ?? t('product')
+  if (storefront) return <article className="store-card">
+    <ProductGallery product={product} media={media} mode="card" name={name} />
+    <p className="section-kicker font-mono">{product.collection?.name ?? product.category}</p>
+    <h2>{name}</h2>
+    {product.price != null && product.currency && <p className="store-price">{formatPrice(product.price, product.currency, locale, true)}</p>}
+    <PieceLink product={product} />
+  </article>
   return <article className="product-card">
     <Link href={productHref(product)}>
       <div className="product-card-image"><ProductPhoto sources={imageSources(product)} alt="" /><span className="product-card-arrow" aria-hidden="true"><ArrowUpRight /></span></div>
@@ -68,6 +82,6 @@ export function ProductCard({ product }: { product: Product }) {
   </article>
 }
 
-export function ProductGrid({ products }: { products: Product[] }) {
-  return <div className="product-grid">{products.map((product) => <ProductCard key={product.id ?? product.slug} product={product} />)}</div>
+export function ProductGrid({ products, storefront, media }: { products: Product[]; storefront?: boolean; media?: CampaignMedia }) {
+  return <div className={storefront ? 'store-grid' : 'product-grid'}>{products.map((product) => <ProductCard key={product.id ?? product.slug} product={product} storefront={storefront} media={media} />)}</div>
 }

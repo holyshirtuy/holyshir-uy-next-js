@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { ArrowUp, Menu, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { navigation } from '@/lib/site-language'
@@ -9,7 +10,13 @@ import { Button } from './ui/button'
 
 function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useSitePreferences()
-  return navigation.map(({ id, href }) => <Link key={id} href={href} onClick={onNavigate}>{t(id)}</Link>)
+  const path = usePathname()
+  const storefront = path === '/catalogo' || path.startsWith('/producto/')
+  return navigation.map(({ id, href }) => <Link key={id}
+    href={storefront && id === 'story' ? '/#catalogo' : href}
+    data-active={storefront && id === 'catalog'}
+    aria-current={path === '/catalogo' && id === 'catalog' ? 'page' : undefined}
+    onClick={onNavigate}>{t(storefront && id === 'story' ? 'collectionsNav' : id)}</Link>)
 }
 
 function MobileNavigation() {

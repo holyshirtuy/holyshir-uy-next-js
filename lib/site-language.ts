@@ -5,12 +5,27 @@ export const localeCookie = 'hs_locale'
 export const themeCookie = 'hs_theme'
 export const localeTags = { es: 'es-UY', en: 'en-US' } as const
 export const navigation = [
-  { id: 'catalog', href: '/#catalogo' },
+  { id: 'catalog', href: '/catalogo' },
   { id: 'story', href: '/#historia' },
   { id: 'authenticity', href: '/#verificar' },
 ] as const
 
 const copy = {
+  catalogTitle: ['Catálogo.', 'Catalog.'], catalogIntro: ['Descubrí las piezas de HOLY SHIRT.', 'Discover the pieces from HOLY SHIRT.'],
+  tees: ['Remeras', 'T-shirts'], offeredSize: ['Talle incluido en la oferta (no confirma stock)', 'Offered size (not a stock confirmation)'], sizeLabel: ['Talle', 'Size'],
+  clearFilters: ['Limpiar filtros', 'Clear filters'], result: ['Resultado', 'Result'], results: ['Resultados', 'Results'], retry: ['Reintentar', 'Try again'],
+  otherDrops: ['Piezas de otros drops', 'Pieces from other drops'], archivePending: ['El archivo histórico todavía no está disponible.', 'The archive is not open yet.'],
+  gallery: ['Galería del producto', 'Product gallery'], photo: ['Foto', 'Photo'], flatPhoto: ['Vista de la prenda sin modelo', 'Garment flat lay'],
+  switchView: ['Cambiar vista', 'Switch view'], lifestyle: ['Lifestyle', 'Lifestyle'], productPhoto: ['Producto', 'Product'],
+  editionOf: ['Edición de', 'Edition of'], pieces: ['piezas', 'pieces'], colorLabel: ['Color', 'Color'], sizeGuide: ['Guía de talles', 'Size guide'],
+  unconfirmedGuide: ['Aún no hay medidas confirmadas para esta prenda.', 'Confirmed measurements are not available for this piece yet.'],
+  materialsCare: ['Materiales y cuidados', 'Materials and care'], unconfirmedCare: ['No hay información confirmada de materiales y cuidados.', 'Confirmed material and care details are not available.'],
+  descriptionLabel: ['Descripción', 'Description'], purchaseWhatsApp: ['Comprar por WhatsApp', 'Buy on WhatsApp'],
+  commerceUnknown: ['No podemos confirmar disponibilidad comercial.', 'Commercial availability is not confirmed.'],
+  soldOut: ['Prenda agotada.', 'This piece is sold out.'], noNumber: ['El canal de WhatsApp aún no está configurado.', 'The WhatsApp channel is not configured yet.'],
+  chooseSize: ['Seleccioná un talle para continuar.', 'Select a size to continue.'], chatConfirmation: ['Confirmá disponibilidad y envío por chat.', 'Confirm availability and shipping in the chat.'],
+  breadcrumbs: ['Ruta de navegación', 'Breadcrumbs'], missingProduct: ['No encontramos esta prenda.', 'We could not find this piece.'],
+  collectionsNav: ['Colecciones', 'Collections'],
   home: ['Inicio', 'Home'], nav: ['Navegación principal', 'Main navigation'], menu: ['Menú', 'Menu'],
   catalog: ['Catálogo', 'Catalog'], story: ['Historia', 'Story'], exploreCollection: ['Explorar la colección', 'Explore the collection'], authenticity: ['Autenticidad', 'Authenticity'], top: ['Volver arriba', 'Back to top'],
   language: ['Idioma', 'Language'], theme: ['Tema', 'Theme'], light: ['Claro', 'Light'], dark: ['Oscuro', 'Dark'], system: ['Sistema', 'System'],
@@ -24,7 +39,7 @@ const copy = {
   filters: ['Filtros de catálogo', 'Catalog filters'], sort: ['Ordenar por', 'Sort by'], newest: ['Más recientes', 'Newest'], ascending: ['Menor precio', 'Lowest price'], descending: ['Mayor precio', 'Highest price'],
   category: ['Categoría', 'Category'], collection: ['Colección', 'Collection'], all: ['Todas', 'All'], material: ['Material', 'Material'],
   loadingCatalog: ['Cargando prendas…', 'Loading pieces…'], catalogError: ['No pudimos cargar el catálogo. Inténtalo de nuevo más tarde.', 'We could not load the catalog. Try again later.'],
-  catalogEmpty: ['No hay prendas disponibles con estos filtros.', 'No pieces match these filters.'], madeForYou: ['Hecho para ser tuyo', 'Made to be yours'],
+  catalogEmpty: ['No hay prendas que coincidan con estos filtros.', 'No pieces match these filters.'], madeForYou: ['Hecho para ser tuyo', 'Made to be yours'],
   product: ['Prenda Holy Shirt', 'Holy Shirt garment'], piece: ['Pieza', 'Piece'], pieceName: ['Pieza Holy Shirt', 'Holy Shirt piece'],
   afterPurchase: ['Después de la compra', 'After purchase'], oneCode: ['Tu prenda, a un código de distancia', 'Your piece is one code away'],
   verifyFirst: ['Verificá', 'Verify'], verifySecond: ['su origen.', 'its origin.'],
