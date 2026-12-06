@@ -31,9 +31,27 @@ function isListed(product: Product) {
  return typeof product.slug === 'string' && product.slug.trim() !== ''
 }
 
-export function commerceStatus(_product?: Product): 'available' | 'sold-out' | 'unknown' {
- // No existing field confirms commercial availability.
- return 'unknown'
+export type CommerceStatus = 'upcoming' | 'available' | 'sold-out' | 'unknown'
+export type CollectionStatus = 'upcoming' | 'available' | 'closed' | 'unknown'
+export type CommerceSnapshot = {
+ products: ReadonlyMap<string, CommerceStatus>
+ collections: ReadonlyMap<string, CollectionStatus>
+ noAvailableProducts: boolean
+ completeArchive: boolean
+}
+
+export function commerceStatus(product?: Product, source?: CommerceSnapshot): CommerceStatus {
+ return product?.slug ? source?.products.get(product.slug) ?? 'unknown' : 'unknown'
+}
+
+export function collectionStatus(slug: string, source?: CommerceSnapshot): CollectionStatus {
+ return source?.collections.get(slug) ?? 'unknown'
+}
+
+export function homeMode(source?: CommerceSnapshot) {
+ if (!source) return 'unknown'
+ if ([...source.products.values()].includes('available')) return 'live'
+ return source.noAvailableProducts ? 'between' : 'unknown'
 }
 
 export function releasePresentation(products: Product[]) {

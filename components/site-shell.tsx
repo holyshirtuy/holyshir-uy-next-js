@@ -12,13 +12,11 @@ function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useSitePreferences()
   const path = usePathname()
   const storefront = path === '/catalogo' || path.startsWith('/producto/')
-  const certificatePage = path === '/certificado'
-  const collections = storefront || certificatePage
   return navigation.map(({ id, href }) => <Link key={id}
-    href={collections && id === 'story' ? '/#catalogo' : href}
-    data-active={(storefront && id === 'catalog') || (certificatePage && id === 'authenticity')}
+    href={href}
+    data-active={path === href || (storefront && id === 'catalog') || (id === 'collectionsNav' && (path.startsWith('/colecciones/') || path === '/archivo'))}
     aria-current={path === href ? 'page' : undefined}
-    onClick={onNavigate}>{t(collections && id === 'story' ? 'collectionsNav' : id)}</Link>)
+    onClick={onNavigate}>{t(id)}</Link>)
 }
 
 function MobileNavigation() {
@@ -64,7 +62,8 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
-  const { t } = useSitePreferences()
+  const { t, locale } = useSitePreferences()
+  const pathname = usePathname()
   return <footer className="site-footer">
     <div className="editorial-container footer-inner">
       <div className="footer-main">
@@ -72,7 +71,7 @@ export function SiteFooter() {
           <Link className="footer-brand font-display" href="/" aria-label={`Holy Shirt — ${t('home')}`}>HOLY SHIRT</Link>
           <p className="footer-slogan font-mono" lang="en">THE PIECE YOU DIDN’T KNOW YOU NEEDED.</p>
         </div>
-        <nav aria-label={t('nav')}><NavigationLinks /></nav>
+        <nav aria-label={t('nav')}><NavigationLinks /><Link href="/archivo" aria-current={pathname === '/archivo' ? 'page' : undefined}>{locale === 'es' ? 'Archivo' : 'Archive'}</Link></nav>
       </div>
       <div className="footer-meta">
         <p className="font-mono">© HOLY SHIRT / 2026</p>

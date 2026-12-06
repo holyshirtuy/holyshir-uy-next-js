@@ -528,3 +528,88 @@ body:has(.store-page) .site-nav [data-active='true'] { text-decoration: underlin
   .digital-certificate dl div { min-height: 3.6rem; }
   .certificate-piece h3 { font-size: clamp(1.35rem, 2vw, 1.9rem); }
 }
+
+.phase-list { min-height: 65svh; padding-block: 1.5rem 6rem; }
+.phase-list-intro { display: grid; gap: .65rem; border-bottom: 1px solid var(--control-border); padding-bottom: 1.75rem; }
+.phase-list-intro h1, .phase-hero .campaign-copy h1 { font-family: var(--font-display); font-size: clamp(2.45rem, 11vw, 6.75rem); line-height: .97; letter-spacing: -.045em; text-transform: uppercase; overflow-wrap: anywhere; }
+.phase-list-intro h1 { margin-top: .5rem; }
+.phase-list-intro > p, .phase-story > p { font-size: clamp(1rem, 2vw, 1.55rem); max-width: 42ch; }
+.phase-list-content { padding-block: 1.1rem 1.75rem; }
+.phase-list-content > .section-kicker { margin-bottom: 1.1rem; }
+.phase-state { padding-block: 1.15rem; max-width: 55ch; color: var(--muted-foreground); }
+.phase-list-content > .phase-state:only-of-type, .phase-list-content > .phase-state:nth-child(2) { min-height: 9rem; }
+.phase-card { display: grid; gap: 1.35rem; }
+.phase-card + .phase-card { border-top: 1px solid var(--divider); margin-top: 2.25rem; padding-top: 1.5rem; }
+.phase-photos, .phase-piece-images { display: grid; gap: .65rem; min-width: 0; }
+.phase-photos[data-pair='true'], .phase-piece-images:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.phase-image { display: grid; min-width: 0; aspect-ratio: 4 / 5; overflow: hidden; background: var(--surface); }
+.phase-image img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.phase-card-copy { min-width: 0; }
+.phase-card-copy h2 { margin-block: .55rem; font: 700 clamp(2.1rem, 8.5vw, 3.65rem)/1 var(--font-display); text-transform: uppercase; overflow-wrap: anywhere; }
+.phase-card-copy > p:not(.section-kicker) { font-size: clamp(1rem, 1.6vw, 1.25rem); }
+.phase-badge { display: table; margin-top: 1.25rem; padding: .4rem 1.35rem; background: var(--foreground); color: var(--background); font-size: .875rem; font-weight: 700; text-transform: uppercase; }
+.phase-action { display: flex; align-items: center; justify-content: space-between; min-height: 3.5rem; width: 100%; gap: .75rem; margin-top: 1.15rem; border: 1px solid var(--control-border); padding-inline: 1rem; font-weight: 700; text-transform: uppercase; font-size: .875rem; }
+.phase-action:hover { text-decoration: underline; text-underline-offset: .2em; }
+.phase-action svg { flex: none; }
+.phase-closing { display: flex; flex-direction: column; gap: .75rem; border-top: 1px solid var(--divider); padding-top: 1rem; }
+.phase-closing h2 { font: 700 clamp(1.25rem, 2.2vw, 1.8rem)/1.25 var(--font-display); }
+.phase-closing > div { display: flex; flex-wrap: wrap; gap: .75rem 1.4rem; }
+.phase-hero .campaign-copy { min-width: 0; }
+.phase-hero .campaign-copy h1 { max-width: none; margin-block: .6rem 0; }
+.phase-hero .campaign-copy::after { content: none; }
+.phase-hero .campaign-tagline { margin-top: .9rem; }
+.phase-hero .campaign-copy .edition-note { margin-top: 1.5rem; }
+.phase-hero .campaign-copy .campaign-cta { min-height: 3.5rem; margin-top: 1.25rem; }
+.phase-hero .campaign-copy > .editorial-text-link { margin-top: 1rem; }
+.phase-hero-photos { gap: 0; }
+.phase-hero-photos .phase-image { aspect-ratio: 9 / 10; }
+.phase-hero-between .phase-hero-photos .phase-image { aspect-ratio: 7 / 6; }
+.phase-hero-between .campaign-tagline { font-weight: 500; text-transform: none; }
+.phase-story { display: grid; gap: .65rem; padding-block: 1.25rem; border-top: 1px solid var(--control-border); border-bottom: 1px solid var(--control-border); }
+.phase-story .section-heading { border: 0; margin: 0; padding: 0; }
+.phase-detail-pieces { padding-block: 1.2rem 3.5rem; }
+.phase-detail-pieces > .editorial-text-link { margin-top: 1.5rem; }
+.phase-detail-status { margin-bottom: 1rem; }
+.phase-piece-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.phase-piece { display: grid; gap: 1rem; min-width: 0; }
+.phase-piece-copy > h3 { font: 700 clamp(1.3rem, 3.2vw, 2.15rem)/1.15 var(--font-display); margin-block: .45rem; }
+.phase-piece-copy .campaign-cta { width: 100%; margin-top: 1rem; }
+.phase-piece-copy .edition-note { margin-top: .65rem; }
+.phase-between-archive { padding-block: 1.15rem 3.5rem; }
+.phase-between-archive > .section-heading { padding-bottom: .85rem; }
+.phase-card-between .phase-card-copy .editorial-text-link { margin-top: 1.35rem; }
+.home-commerce-note { min-height: 1.5rem; margin-bottom: .65rem; color: var(--muted-foreground); }
+#piezas, #acceso-anticipado { scroll-margin-top: var(--header-offset, 6rem); }
+@media (max-width: 47.999rem) {
+  .phase-hero-photos[data-pair='true'], .phase-card-archive .phase-photos[data-pair='true'] { grid-template-columns: minmax(0, 1fr); }
+  .phase-hero-photos .phase-photo-secondary, .phase-card-archive .phase-photo-secondary, .phase-between-archive-link { display: none; }
+  .phase-card-between .phase-photos[data-pair='true'] .phase-image { aspect-ratio: 2 / 3; }
+}
+@media (min-width: 48rem) {
+  .phase-list { padding-block: 2rem 3.5rem; }
+  .phase-list-intro { grid-template-columns: minmax(0, 56fr) minmax(0, 44fr); align-items: center; }
+  .phase-list-intro h1, .phase-hero .campaign-copy h1 { font-size: clamp(2.75rem, 7.22vw, 6.75rem); }
+  .phase-card { grid-template-columns: minmax(0, 66fr) minmax(0, 31fr); gap: clamp(1rem, 2.5vw, 2.25rem); }
+  .phase-card-copy { padding-top: clamp(1rem, 2.3vw, 2rem); }
+  .phase-card-archive .phase-photos[data-pair='true'] { grid-template-columns: minmax(0, 56fr) minmax(0, 44fr); }
+  .phase-card-archive .phase-photos[data-pair='true'] .phase-image { aspect-ratio: auto; min-height: clamp(19rem, 43vw, 41rem); }
+  .phase-card-archive .phase-image { aspect-ratio: auto; max-height: 39rem; }
+  .phase-card-index .phase-image { max-height: 32rem; }
+  .phase-card .phase-action { margin-top: 2rem; max-width: 25rem; }
+  .phase-closing { flex-direction: row; align-items: baseline; justify-content: space-between; }
+  .phase-hero.campaign-hero.has-campaign-media { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); min-height: clamp(25rem, 39vw, 38rem); }
+  .phase-hero-between.campaign-hero.has-campaign-media { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: clamp(26rem, 43vw, 42rem); }
+  .phase-hero .phase-hero-photos { grid-area: 1 / 2; }
+  .phase-hero .phase-hero-photos .phase-image { aspect-ratio: auto; height: 100%; }
+  .phase-hero .campaign-copy h1 { margin-top: 1rem; }
+  .phase-hero .campaign-tagline { margin-top: 1.4rem; }
+  .phase-hero .campaign-copy .campaign-cta { max-width: 23rem; margin-top: 1.8rem; }
+  .phase-hero-between .campaign-copy .campaign-cta { max-width: 28rem; }
+  .phase-story { grid-template-columns: minmax(0, 51fr) minmax(0, 49fr); align-items: center; padding-block: 2rem 1.4rem; border-top: 0; }
+  .phase-featured-piece { grid-template-columns: minmax(0, 72fr) minmax(0, 27fr); gap: clamp(1rem, 2.5vw, 2rem); }
+  .phase-piece-grid .phase-featured-piece { grid-template-columns: minmax(0, 1fr); }
+  .phase-piece-copy { padding-top: 1rem; }
+  .phase-card-between { grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); }
+  .phase-card-between .phase-image { max-height: 25rem; }
+  .phase-between-archive { padding-block: 2.5rem 4rem; }
+}

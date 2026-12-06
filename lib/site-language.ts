@@ -6,7 +6,7 @@ export const themeCookie = 'hs_theme'
 export const localeTags = { es: 'es-UY', en: 'en-US' } as const
 export const navigation = [
   { id: 'catalog', href: '/catalogo' },
-  { id: 'story', href: '/#historia' },
+  { id: 'collectionsNav', href: '/colecciones' },
   { id: 'authenticity', href: '/certificado' },
 ] as const
 

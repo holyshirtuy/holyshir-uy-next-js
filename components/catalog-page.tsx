@@ -51,7 +51,7 @@ function CatalogFilters({ products }: { products: Product[] }) {
   </>
 }
 
-export default function CatalogPage({ media }: { media?: CampaignMedia }) {
+export default function CatalogPage({ media, neutral = false }: { media?: CampaignMedia; neutral?: boolean }) {
   const { t } = useSitePreferences()
   const { data, error, isLoading } = useSWR(catalogUrl, fetchCatalog)
   const [showCatalog, setShowCatalog] = useState(false)
@@ -71,11 +71,12 @@ export default function CatalogPage({ media }: { media?: CampaignMedia }) {
       <SectionHeading id="catalog-title" kicker="01 / CURRENT RELEASE" title={t('release')} action={
         <Link className="editorial-text-link" href="/catalogo">{t('viewCatalog')} <ArrowUpRight aria-hidden="true" /></Link>
       } />
+      {neutral && <p className="home-commerce-note">{t('commerceUnknown')}</p>}
       <div id="catalog-filters-panel" hidden={!showCatalog}>{showCatalog && <CatalogFilters products={listed} />}</div>
       {isLoading ? <p className="catalog-state release-state" role="status">{t('loadingCatalog')}</p> : error ? <p className="catalog-state catalog-error" role="alert">{t('catalogError')}</p> : single ? <FeaturedProduct product={single} media={media} /> : release.length ? <ProductGrid products={release} /> : <p className="catalog-state">{t('releaseEmpty')}</p>}
     </section>
-    <EditorialSection title={t('storyTitle')} description={t('storyCopy')} cta={{ href: '#catalogo', label: t('exploreCollection') }} photos={media && [{ src: media.story, alt: t('storyPhoto') }, { src: media.detail, alt: t('detailPhoto') }]} />
+    <EditorialSection title={t('storyTitle')} description={t('storyCopy')} cta={{ href: '/colecciones', label: t('exploreCollection') }} photos={media && [{ src: media.story, alt: t('storyPhoto') }, { src: media.detail, alt: t('detailPhoto') }]} />
     <CertificateLookup />
-    <EarlyAccessForm />
+    <EarlyAccessForm id="acceso-anticipado" />
   </main>
 }
