@@ -4,6 +4,8 @@ import Link from 'next/link'
 import useSWR from 'swr'
 import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import { formatPrice } from '@/lib/site-language'
+import { imageSources } from '@/lib/release'
+import { ProductPhoto } from './release-products'
 import { useSitePreferences } from './site-preferences'
 
 type Product = {
@@ -28,11 +30,6 @@ async function fetchProduct(url: string): Promise<{ product: Product }> {
   return payload
 }
 
-function getImage(product: Product) {
-  const image = product.image_url ?? (Array.isArray(product.images) ? product.images[0] : product.images)
-  return typeof image === 'string' && image ? image : 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Gemini_Generated_Image_atraqoatraqoatra-7L9gHGp2XkUXigQEoNmv9wifxKzb6c.jpg'
-}
-
 export default function ProductDetailPage({ slug }: { slug: string }) {
   const { t, locale } = useSitePreferences()
   const { data, error, isLoading } = useSWR<{ product: Product }>(`/api/products/${encodeURIComponent(slug)}`, fetchProduct)
@@ -47,7 +44,7 @@ export default function ProductDetailPage({ slug }: { slug: string }) {
       {error ? <div className="product-error" role="alert"><h1>{t('productUnavailable')}</h1><p>{t('productError')}</p><Link href="/#catalogo">{t('back')}</Link></div> : null}
       {product ? (
         <article className="product-detail editorial-grid">
-          <div className="product-detail-image"><img src={getImage(product)} alt={name} fetchPriority="high" /></div>
+          <div className="product-detail-image"><ProductPhoto sources={imageSources(product)} alt={name} priority /></div>
           <div className="product-detail-copy">
             <p className="eyebrow">{product.collection?.name ?? product.category ?? 'HOLY SHIRT'}</p>
             <h1>{name}</h1>

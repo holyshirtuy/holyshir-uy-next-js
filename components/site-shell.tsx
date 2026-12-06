@@ -46,8 +46,7 @@ export function SiteHeader() {
     <div className="header-inner editorial-container">
       <MobileNavigation />
       <Link className="brand-link" href="/" aria-label={`Holy Shirt — ${t('home')}`}>
-        <img className="brand-light" src="/hs-brand-light.svg" alt="" width="72" height="56" />
-        <img className="brand-dark" src="/hs-brand-dark.svg" alt="" width="72" height="56" />
+        <span className="brand-wordmark" aria-hidden="true" />
       </Link>
       <nav className="site-nav" aria-label={t('nav')}><NavigationLinks /></nav>
       <div className="header-language"><LanguageSwitcher /></div>
@@ -61,8 +60,8 @@ export function SiteFooter() {
     <div className="editorial-container footer-inner">
       <div className="footer-main">
         <div className="flex flex-col items-start gap-4">
-          <Link href="/" aria-label={`Holy Shirt — ${t('home')}`}><img src="/hs-mark-dark.svg" alt="" width="40" height="46" /></Link>
-          <img src="/hs-slogan-white.svg" alt="The piece you didn’t know you needed." lang="en" width="260" height="11" />
+          <Link className="footer-brand font-display" href="/" aria-label={`Holy Shirt — ${t('home')}`}>HOLY SHIRT</Link>
+          <p className="footer-slogan font-mono" lang="en">THE PIECE YOU DIDN’T KNOW YOU NEEDED.</p>
         </div>
         <nav aria-label={t('nav')}><NavigationLinks /></nav>
       </div>

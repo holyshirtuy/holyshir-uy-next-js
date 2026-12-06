@@ -39,12 +39,11 @@ export function useSitePreferences() {
 
 export function LanguageSwitcher() {
   const { locale, changeLocale, t } = useSitePreferences()
-  return <label className="preference-label font-mono">{t('language')}
-    <select value={locale} onChange={(event) => changeLocale(event.target.value === 'en' ? 'en' : 'es')}>
-      <option value="es" lang="es">ES</option>
-      <option value="en" lang="en">EN</option>
-    </select>
-  </label>
+  return <div className="language-switch font-mono" role="group" aria-label={t('language')}>
+    <button type="button" lang="es" aria-label="Español" aria-pressed={locale === 'es'} onClick={() => changeLocale('es')}>ES</button>
+    <span aria-hidden="true">/</span>
+    <button type="button" lang="en" aria-label="English" aria-pressed={locale === 'en'} onClick={() => changeLocale('en')}>EN</button>
+  </div>
 }
 
 export function ThemeSwitcher() {
