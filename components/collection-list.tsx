@@ -5,7 +5,8 @@ import { ArrowUpRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Archive, CollectionEntry, ReadResult } from '@/lib/collections'
 import { originalEdition } from '@/lib/release'
-import { CampaignHero, EarlyAccessForm, SectionHeading } from './campaign-sections'
+import { CampaignHero, SectionHeading } from './campaign-sections'
+import { earlyAccessHref, EarlyAccessTeaser } from './early-access-form'
 import { CertificateLookup } from './certificate-lookup'
 import { ProductPhoto } from './product-photo'
 import { useSitePreferences } from './site-preferences'
@@ -102,7 +103,7 @@ export function ArchivePage({ result }: { result?: ReadResult<Archive> }) {
    <p className="section-kicker font-mono">01 / {l('Colecciones agotadas', 'Sold-out collections')}</p><ArchiveList result={result} />
   </section>
   <div className="phase-closing"><h2>{l('Cada pieza tiene su momento.', 'Every piece has its moment.')}</h2>
-   <div><Link className="editorial-text-link" href="/#acceso-anticipado">{l('Acceso anticipado', 'Early access')} <ArrowUpRight aria-hidden="true" /></Link>
+   <div><Link className="editorial-text-link" href={earlyAccessHref}>{l('Acceso anticipado', 'Early access')} <ArrowUpRight aria-hidden="true" /></Link>
    <Link className="editorial-text-link" href="/certificado">{t('authenticity')} <ArrowUpRight aria-hidden="true" /></Link></div>
   </div>
  </main>
@@ -114,13 +115,13 @@ export function BetweenDropsHome({ archive, campaign = [] }: { archive: ReadResu
   <CampaignHero variant="between" kicker="HOLY SHIRT / BETWEEN DROPS" title={<span lang="en">WHAT’S<br />NEXT?</span>}
    tagline={<>{l('Ahora no hay piezas disponibles.', 'No pieces are available right now.')}<br />{l('Lo próximo llegará a su tiempo.', 'The next release will come in its own time.')}</>}
    media={<EditorialPhotos className="phase-hero-photos" photos={campaign} name="Holy Shirt" priority />}
-   cta={{ href: '#acceso-anticipado', label: l('Recibir acceso anticipado', 'Get early access') }}
+   cta={{ href: earlyAccessHref, label: l('Acceso anticipado', 'Early access') }}
    actions={<Link className="editorial-text-link" href="/archivo">{l('Explorar archivo', 'Explore archive')} <ArrowUpRight aria-hidden="true" /></Link>} />
   <section className="phase-between-archive editorial-container" id="catalogo" aria-labelledby="between-archive-title">
    <SectionHeading id="between-archive-title" kicker={l('01 / El archivo', '01 / The archive')} title={l('Lo que fue.', 'What came before.')} action={<Link className="editorial-text-link phase-between-archive-link" href="/archivo">{l('Ver archivo', 'View archive')}</Link>} />
    <ArchiveList result={archive} between />
   </section>
   <CertificateLookup />
-  <EarlyAccessForm id="acceso-anticipado" />
+  <EarlyAccessTeaser />
  </main>
 }

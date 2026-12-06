@@ -1,8 +1,7 @@
 import Image, { type StaticImageData } from 'next/image'
 import { ArrowUpRight } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Button, buttonVariants } from './ui/button'
-import { useSitePreferences } from './site-preferences'
+import { buttonVariants } from './ui/button'
 import { cn } from '@/lib/utils'
 
 export type CampaignMedia = Record<'front' | 'back' | 'story' | 'detail' | 'productFront' | 'productBack', StaticImageData>
@@ -54,23 +53,5 @@ export function EditorialSection({ title, description, photos, cta, variant, kic
       <p>{description}</p>
       {cta && <a className="editorial-text-link" href={cta.href}>{cta.label} <ArrowUpRight aria-hidden="true" /></a>}
     </div>
-  </section>
-}
-
-export function EarlyAccessForm({ id }: { id?: string } = {}) {
-  const { t } = useSitePreferences()
-  return <section id={id} className="early-access editorial-container" aria-labelledby="early-title">
-    <div>
-      <SectionHeading id="early-title" kicker="04 / NEXT RELEASE" title={<span lang="en">BE THERE FIRST.</span>} />
-      <p>{t('earlyCopy')}</p>
-    </div>
-    <form className="early-form" aria-describedby="early-note" onSubmit={(event) => event.preventDefault()}>
-      <div className="early-controls">
-        <label className="sr-only" htmlFor="early-email">{t('email')}</label>
-        <input disabled id="early-email" type="email" placeholder={t('email')} />
-        <Button disabled type="button" size="site-control" className="campaign-cta">{t('signUp')}<ArrowUpRight aria-hidden="true" data-icon="inline-end" /></Button>
-      </div>
-      <p id="early-note" className="provisional-note">{t('earlyPending')}</p>
-    </form>
   </section>
 }

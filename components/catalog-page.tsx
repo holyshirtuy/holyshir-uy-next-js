@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react'
 import useSWR from 'swr'
 import { ArrowUpRight } from 'lucide-react'
 import { originalEdition, releasePresentation, type Product } from '@/lib/release'
-import { CampaignHero, EarlyAccessForm, EditorialSection, SectionHeading, type CampaignMedia } from './campaign-sections'
+import { CampaignHero, EditorialSection, SectionHeading, type CampaignMedia } from './campaign-sections'
+import { EarlyAccessTeaser } from './early-access-form'
 import { CertificateLookup } from './certificate-lookup'
 import { FeaturedProduct, ProductGrid } from './release-products'
 import { useSitePreferences } from './site-preferences'
@@ -77,6 +78,6 @@ export default function CatalogPage({ media, neutral = false }: { media?: Campai
     </section>
     <EditorialSection title={t('storyTitle')} description={t('storyCopy')} cta={{ href: '/colecciones', label: t('exploreCollection') }} photos={media && [{ src: media.story, alt: t('storyPhoto') }, { src: media.detail, alt: t('detailPhoto') }]} />
     <CertificateLookup />
-    <EarlyAccessForm id="acceso-anticipado" />
+    <EarlyAccessTeaser />
   </main>
 }
