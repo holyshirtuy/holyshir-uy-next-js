@@ -12,11 +12,13 @@ function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useSitePreferences()
   const path = usePathname()
   const storefront = path === '/catalogo' || path.startsWith('/producto/')
+  const certificatePage = path === '/certificado'
+  const collections = storefront || certificatePage
   return navigation.map(({ id, href }) => <Link key={id}
-    href={storefront && id === 'story' ? '/#catalogo' : href}
-    data-active={storefront && id === 'catalog'}
-    aria-current={path === '/catalogo' && id === 'catalog' ? 'page' : undefined}
-    onClick={onNavigate}>{t(storefront && id === 'story' ? 'collectionsNav' : id)}</Link>)
+    href={collections && id === 'story' ? '/#catalogo' : href}
+    data-active={(storefront && id === 'catalog') || (certificatePage && id === 'authenticity')}
+    aria-current={path === href ? 'page' : undefined}
+    onClick={onNavigate}>{t(collections && id === 'story' ? 'collectionsNav' : id)}</Link>)
 }
 
 function MobileNavigation() {

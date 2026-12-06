@@ -7,7 +7,7 @@ export const localeTags = { es: 'es-UY', en: 'en-US' } as const
 export const navigation = [
   { id: 'catalog', href: '/catalogo' },
   { id: 'story', href: '/#historia' },
-  { id: 'authenticity', href: '/#verificar' },
+  { id: 'authenticity', href: '/certificado' },
 ] as const
 
 const copy = {
@@ -49,7 +49,19 @@ const copy = {
   verifyCopy: ['Ingresa los datos de tu certificado para consultar la edición y los detalles de tu prenda.', 'Enter your certificate details to look up the edition and details of your piece.'],
   certificateCode: ['Código de certificado', 'Certificate code'], codeExample: ['Ingresá tu código', 'Enter your code'], pin: ['PIN (si corresponde)', 'PIN (if applicable)'], pinHint: ['Ingresá tu PIN', 'Enter your PIN'],
   checking: ['Verificando certificado…', 'Checking certificate…'], verifyError: ['No se pudo verificar el certificado.', 'The certificate could not be verified.'],
-  verifyNotFound: ['No encontramos el certificado o el PIN no coincide.', 'The certificate was not found or the PIN does not match.'],
+  verifyNotFound: ['No encontramos un certificado con esos datos.', 'We could not find a certificate with those details.'],
+  verifyLimited: ['Alcanzaste el límite de intentos. Probá más tarde.', 'You reached the attempt limit. Try again later.'],
+  verifyConnection: ['No pudimos conectar. Revisá tu conexión e intentá de nuevo.', 'We could not connect. Check your connection and try again.'],
+  verifyUnavailable: ['El servicio no está disponible temporalmente.', 'The service is temporarily unavailable.'],
+  certificateIntro: ['Comprobá el origen de tu pieza.', 'Check the origin of your piece.'],
+  certificateInitial: ['El certificado digital muestra el origen y la edición original de tu pieza.', 'The digital certificate shows the origin and original edition of your piece.'],
+  verifySection: ['Verificar', 'Verify'], editorialVerify: ['Verificar pieza', 'Verify piece'],
+  editorialCode: ['Código del certificado', 'Certificate code'], editorialPin: ['PIN de verificación (si corresponde)', 'Verification PIN (if applicable)'],
+  certificatePinHelp: ['El PIN se solicita si la pieza lo requiere.', 'A PIN is required if one is assigned to the piece.'],
+  certificateVerifiedFirst: ['Pieza', 'Piece'], certificateVerifiedSecond: ['Verificada.', 'Verified.'],
+  certificateDigitalFirst: ['Certificado', 'Digital'], certificateDigitalSecond: ['Digital.', 'Certificate.'],
+  certificateStatus: ['Estado', 'Status'], certificateNoResult: ['Sin resultado', 'No result'],
+  certificateHelp: ['¿Necesitás ayuda?', 'Need help?'], certificateHelpCopy: ['El código de autenticidad figura en el certificado de tu pieza.', 'The authenticity code is on your piece’s certificate.'],
   certificateResult: ['Certificado', 'Certificate'], verified: ['Verificado', 'Verified'], active: ['Activo', 'Active'], revoked: ['Revocado', 'Revoked'], code: ['Código', 'Code'], size: ['Talla', 'Size'], owner: ['Propietario', 'Owner'], acquired: ['Adquirida', 'Purchased'],
   back: ['Volver al catálogo', 'Back to catalog'], loadingProduct: ['Cargando prenda…', 'Loading piece…'], productUnavailable: ['Esta pieza no está disponible.', 'This piece is not available.'],
   productError: ['No se pudo cargar la información de la prenda.', 'The piece details could not be loaded.'], viewCollection: ['Ver colección', 'View collection'], verifyPiece: ['Verificar autenticidad de una pieza', 'Verify a piece’s authenticity'],
