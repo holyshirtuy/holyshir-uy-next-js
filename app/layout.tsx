@@ -1,5 +1,5 @@
 import { Analytics } from '@vercel/analytics/next'
-import { Inter, IBM_Plex_Mono, Space_Grotesk } from 'next/font/google'
+import localFont from 'next/font/local'
 import { cookies } from 'next/headers'
 import type { Metadata, Viewport } from 'next'
 import { SitePreferences } from '@/components/site-preferences'
@@ -7,9 +7,28 @@ import { SiteFooter, SiteHeader } from '@/components/site-shell'
 import { localeCookie, localeTags, themeCookie } from '@/lib/site-language'
 import './globals.css'
 
-const inter = Inter({ subsets: ['latin'], variable: '--hs-font-body' })
-const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--hs-font-mono' })
-const heading = Space_Grotesk({ subsets: ['latin'], variable: '--hs-font-heading' })
+const inter = localFont({
+  src: './fonts/inter-latin.woff2',
+  weight: '100 900',
+  style: 'normal',
+  display: 'swap',
+  variable: '--hs-font-body',
+})
+const mono = localFont({
+  src: [
+    { path: './fonts/ibm-plex-mono-400-latin.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/ibm-plex-mono-500-latin.woff2', weight: '500', style: 'normal' },
+  ],
+  display: 'swap',
+  variable: '--hs-font-mono',
+})
+const heading = localFont({
+  src: './fonts/space-grotesk-latin.woff2',
+  weight: '300 700',
+  style: 'normal',
+  display: 'swap',
+  variable: '--hs-font-heading',
+})
 
 export const metadata: Metadata = {
   title: 'Holy Shirt — Prendas con identidad',

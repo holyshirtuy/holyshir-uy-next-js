@@ -39,7 +39,7 @@ export function FeaturedProduct({ product, media, storefront, supporting, editor
       <h2>{name}</h2>
       {product.price != null && product.currency && <p className="store-price">{formatPrice(product.price, product.currency, locale, true)}</p>}
       {(product.description || edition) && <div className="store-featured-description">
-        {product.description && <p>{product.description}</p>}
+        {product.description && <p lang="es">{product.description}</p>}
         {!!edition && <p>{t('editionOf')} {edition} {t('pieces')}.</p>}
       </div>}
       <PieceLink product={product} />
@@ -65,7 +65,7 @@ export function FeaturedProduct({ product, media, storefront, supporting, editor
       </div>
       {product.description && <p className="featured-description">{product.description.split(/\r?\n/)[0]}</p>}
       {edition && <p className="edition-note featured-edition font-mono" lang="en">EDITION OF {edition} PIECES</p>}
-      <Link className={cn(buttonVariants({ size: 'site-control' }), 'campaign-cta')} href={productHref(product)}>{t('viewPiece')}<ArrowUpRight aria-hidden="true" data-icon="inline-end" /></Link>
+      <Link className={cn(buttonVariants({ size: 'site-control' }), 'campaign-cta')} prefetch={false} href={productHref(product)}>{t('viewPiece')}<ArrowUpRight aria-hidden="true" data-icon="inline-end" /></Link>
     </div>
     {preview && <p className="provisional-note featured-preview-note">{t('conceptPhoto')}</p>}
   </article>
@@ -73,7 +73,7 @@ export function FeaturedProduct({ product, media, storefront, supporting, editor
 
 function PieceLink({ product }: { product: Product }) {
   const { t } = useSitePreferences()
-  return <Link className={cn(buttonVariants({ size: 'site-control' }), 'campaign-cta')} href={productHref(product)}>{t('viewPiece')}<ArrowUpRight aria-hidden="true" data-icon="inline-end" /></Link>
+  return <Link className={cn(buttonVariants({ size: 'site-control' }), 'campaign-cta')} prefetch={false} href={productHref(product)}>{t('viewPiece')}<ArrowUpRight aria-hidden="true" data-icon="inline-end" /></Link>
 }
 
 export function ProductCard({ product, storefront, media, editorial }: { product: Product; storefront?: boolean; media?: CampaignMedia; editorial?: { status: string; sellable: boolean } }) {
@@ -88,7 +88,7 @@ export function ProductCard({ product, storefront, media, editorial }: { product
     <PieceLink product={product} />
   </article>
   return <article className="product-card">
-    <Link href={productHref(product)}>
+    <Link prefetch={false} href={productHref(product)}>
       <div className="product-card-image"><ProductPhoto sources={imageSources(product)} alt="" /><span className="product-card-arrow" aria-hidden="true"><ArrowUpRight /></span></div>
       <div className="product-card-copy"><h3>{name}</h3>{product.price != null && product.currency && <span>{formatPrice(product.price, product.currency, locale, true)}</span>}</div>
     </Link>

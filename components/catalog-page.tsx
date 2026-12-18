@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import useSWR from 'swr'
+import { useCommercialRead } from '@/lib/use-commercial-read'
 import { ArrowUpRight } from 'lucide-react'
 import { originalEdition, releasePresentation, type Product } from '@/lib/release'
 import { CampaignHero, EditorialSection, SectionHeading, type CampaignMedia } from './campaign-sections'
@@ -12,12 +12,6 @@ import { FeaturedProduct, ProductGrid } from './release-products'
 import { useSitePreferences } from './site-preferences'
 
 const catalogUrl = '/api/products?sort=newest'
-
-async function fetchCatalog(url: string): Promise<{ products: Product[] }> {
-  const response = await fetch(url)
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  return response.json()
-}
 
 function CatalogFilters({ products }: { products: Product[] }) {
   const { t } = useSitePreferences()
@@ -31,7 +25,7 @@ function CatalogFilters({ products }: { products: Product[] }) {
   const query = new URLSearchParams({ sort })
   if (category) query.set('category', category)
   if (collection) query.set('collection', collection)
-  const { data, error, isLoading } = useSWR(`/api/products?${query}`, fetchCatalog)
+  const { data, error, isLoading } = useCommercialRead<{ products: Product[] }>(`/api/products?${query}`)
   const categories = [...new Set(products.flatMap((item) => item.category ? [item.category] : []))]
   const collections = new Map(products.flatMap((item) => item.collection?.slug ? [[item.collection.slug, item.collection.name ?? item.collection.slug] as const] : []))
   if (collection && !collections.has(collection)) collections.set(collection, collection)
@@ -54,7 +48,7 @@ function CatalogFilters({ products }: { products: Product[] }) {
 
 export default function CatalogPage({ media, neutral = false }: { media?: CampaignMedia; neutral?: boolean }) {
   const { t } = useSitePreferences()
-  const { data, error, isLoading } = useSWR(catalogUrl, fetchCatalog)
+  const { data, error, isLoading } = useCommercialRead<{ products: Product[] }>(catalogUrl)
   const [showCatalog, setShowCatalog] = useState(false)
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has('collection')) setShowCatalog(true)

@@ -17,7 +17,7 @@ export function useEditorialCopy() {
 }
 
 export function EditorialAction({ href, children, filled = false }: { href: string; children: ReactNode; filled?: boolean }) {
- return <Link className={filled ? 'campaign-cta phase-action' : 'phase-action'} href={href}>{children}<ArrowUpRight aria-hidden="true" size={18} /></Link>
+ return <Link prefetch={false} className={filled ? 'campaign-cta phase-action' : 'phase-action'} href={href}>{children}<ArrowUpRight aria-hidden="true" size={18} /></Link>
 }
 
 export function EditorialPhotos({ photos, name, className = '', priority = false }: { photos: string[]; name: string; className?: string; priority?: boolean }) {
@@ -50,7 +50,7 @@ export function CollectionCard({ entry, variant = 'index' }: { entry: Collection
  const edition = originalEdition(piece)
  const soldOut = piece?.status === 'sold-out' || (entry.pieces.length > 0 && entry.pieces.every((item) => item.status === 'sold-out'))
  const state = closed ? l('Edición cerrada', 'Closed edition') : archival ? l('Piezas agotadas', 'Sold-out pieces') : entry.status === 'upcoming' ? l('Próxima colección', 'Upcoming collection') : entry.status === 'available' ? l('Colección disponible', 'Available collection') : l('Disponibilidad sin confirmar', 'Availability unconfirmed')
- const href = `/colecciones/${encodeURIComponent(entry.slug)}${archival && !closed ? '?vista=archivo' : ''}`
+ const href = `/colecciones/${encodeURIComponent(entry.slug)}${variant !== 'index' ? '?vista=archivo' : ''}`
  return <article className={`phase-card phase-card-${variant}`}>
   <EditorialPhotos photos={entry.photos} name={entry.name} />
   <div className="phase-card-copy">
@@ -77,7 +77,7 @@ export function CollectionIndex({ result }: { result?: ReadResult<CollectionEntr
  return <main className="phase-list editorial-container"><ListIntro />
   <section className="phase-list-content" aria-label={l('Colecciones públicas', 'Public collections')}>
    <p className="section-kicker font-mono">01 / {l('Colecciones públicas', 'Public collections')}</p>
-   {!result ? <CollectionState status="loading" /> : result.kind === 'error' ? <CollectionState status="error" /> : entries.length ? entries.map((entry) => <CollectionCard key={entry.id} entry={entry} />) : <CollectionState status="empty" />}
+   {!result ? <CollectionState status="loading" /> : result.kind === 'error' ? <CollectionState status="error" /> : entries.length ? entries.map((entry) => <CollectionCard key={entry.slug} entry={entry} />) : <CollectionState status="empty" />}
   </section>
   <Link className="editorial-text-link" href="/archivo">{l('Explorar archivo', 'Explore archive')} <ArrowUpRight aria-hidden="true" /></Link>
  </main>
@@ -89,7 +89,7 @@ function ArchiveList({ result, between = false }: { result?: ReadResult<Archive>
  if (result.kind === 'error') return <CollectionState status="error" />
  const { entries, complete } = result.value
  return <>
-  {entries.map((entry) => <CollectionCard key={entry.id} entry={entry} variant={between ? 'between' : 'archive'} />)}
+  {entries.map((entry) => <CollectionCard key={entry.slug} entry={entry} variant={between ? 'between' : 'archive'} />)}
   {!complete ? <CollectionState status="archive-unknown" /> : !entries.length ? <CollectionState status="archive-empty" /> : null}
   {between && !entries.length && <Link className="editorial-text-link" href="/#verificar">{l('Comprobá la autenticidad de tu pieza', 'Check the authenticity of your piece')} <ArrowUpRight aria-hidden="true" /></Link>}
  </>

@@ -2,9 +2,8 @@
 
 import { useId, useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
-import { commerceStatus, offeredSizes, whatsappLink, type Product } from '@/lib/release'
-import { cn } from '@/lib/utils'
-import { Button, buttonVariants } from './ui/button'
+import { commerceStatus, offeredSizes, type Product } from '@/lib/release'
+import { Button } from './ui/button'
 import { useSitePreferences } from './site-preferences'
 
 export function SizeSelector({ sizes, selected, onSelect, unavailable = [], disabled = false }: {
@@ -22,24 +21,18 @@ export function SizeSelector({ sizes, selected, onSelect, unavailable = [], disa
   </fieldset>
 }
 
-export function WhatsAppCTA({ product, name, selected, requiresSize }: { product: Product; name: string; selected: string; requiresSize: boolean }) {
-  const { t, locale } = useSitePreferences()
+function WhatsAppCTA() {
+  const { t } = useSitePreferences()
   const id = useId()
-  const raw = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.trim() ?? ''
-  const number = /^\+?[1-9]\d{7,14}$/.test(raw) ? raw.replace(/^\+/, '') : ''
-  const status = commerceStatus(product)
-  const blockers = [status === 'sold-out' ? t('soldOut') : status === 'unknown' ? t('commerceUnknown') : '', !number ? t('noNumber') : '', requiresSize && !selected ? t('chooseSize') : ''].filter(Boolean)
-  const arrow = <ArrowUpRight aria-hidden="true" data-icon="inline-end" />
   return <div className="store-purchase">
-    {blockers.length ? <Button size="site-control" className="campaign-cta" disabled aria-describedby={id}>{t('purchaseWhatsApp')}{arrow}</Button>
-      : <a className={cn(buttonVariants({ size: 'site-control' }), 'campaign-cta')} href={`https://wa.me/${number}`} target="_blank" rel="noopener noreferrer" aria-describedby={id} onClick={(event) => {
-        event.currentTarget.href = whatsappLink(number, { name, collection: product.collection?.name, size: selected, url: `${window.location.origin}${window.location.pathname}` }, locale)
-      }}>{t('purchaseWhatsApp')}{arrow}</a>}
-    <p id={id}>{blockers.length ? blockers.join(' ') : t('chatConfirmation')}</p>
+    <Button type="button" size="site-control" className="campaign-cta" disabled aria-describedby={id}>
+      {t('purchaseWhatsApp')}<ArrowUpRight aria-hidden="true" data-icon="inline-end" />
+    </Button>
+    <p id={id}>{t('commerceUnknown')}</p>
   </div>
 }
 
-export function ProductActions({ product, name }: { product: Product; name: string }) {
+export function ProductActions({ product }: { product: Product }) {
   const { t } = useSitePreferences()
   const sizes = offeredSizes(product.sizes)
   const [selected, setSelected] = useState('')
@@ -51,6 +44,6 @@ export function ProductActions({ product, name }: { product: Product; name: stri
         if (guide instanceof HTMLDetailsElement) { guide.open = true; guide.querySelector('summary')?.focus() }
       }}>{t('sizeGuide')}<ArrowUpRight aria-hidden="true" /></a>
     </div>
-    <WhatsAppCTA product={product} name={name} selected={sizes.includes(selected) ? selected : ''} requiresSize={sizes.length > 0} />
+    <WhatsAppCTA />
   </>
 }

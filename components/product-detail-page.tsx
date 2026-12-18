@@ -1,22 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import useSWR from 'swr'
 import { formatPrice } from '@/lib/site-language'
-import { originalEdition, type Product } from '@/lib/release'
+import { originalEdition } from '@/lib/release'
+import type { PublicProduct } from '@/lib/product-dto'
 import type { CampaignMedia } from './campaign-sections'
 import { ProductGallery } from './product-gallery'
 import { ProductActions } from './product-actions'
 import { useSitePreferences } from './site-preferences'
 
-async function fetchProduct(url: string): Promise<{ product: Product | null }> {
-  const response = await fetch(url)
-  if (response.status === 404) return { product: null }
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  return response.json()
-}
-
-function Breadcrumbs({ product, name }: { product?: Product | null; name?: string }) {
+function Breadcrumbs({ product, name }: { product?: PublicProduct; name?: string }) {
   const { t } = useSitePreferences()
   return <nav className="store-breadcrumbs font-mono" aria-label={t('breadcrumbs')}><ol>
     <li><Link href="/catalogo">{t('catalog')}</Link></li>
@@ -25,45 +18,76 @@ function Breadcrumbs({ product, name }: { product?: Product | null; name?: strin
   </ol></nav>
 }
 
-function ProductAccordion({ product }: { product: Product }) {
+const drop001Measurements = [
+  ['S', 50, 66],
+  ['M', 52, 71],
+  ['L', 56, 72],
+  ['XL', 59, 77],
+] as const
+
+function Drop001Guide() {
+  const { locale } = useSitePreferences()
+  const es = locale === 'es'
+  return <table style={{ width: '100%', marginBottom: '1rem', textAlign: 'center' }}>
+    <caption style={{ textAlign: 'left', marginBottom: '.75rem' }}>{es ? 'Medidas de la prenda en cm' : 'Garment measurements in cm'}</caption>
+    <thead><tr>
+      <th scope="col">{es ? 'Talle' : 'Size'}</th>
+      <th scope="col">{es ? 'Hombros' : 'Shoulders'}</th>
+      <th scope="col">{es ? 'Largo de torso' : 'Body length'}</th>
+    </tr></thead>
+    <tbody>{drop001Measurements.map(([size, shoulders, length]) =>
+      <tr key={size}><th scope="row">{size}</th><td>{shoulders}</td><td>{length}</td></tr>
+    )}</tbody>
+  </table>
+}
+
+function ProductAccordion({ product }: { product: PublicProduct }) {
+  const isDrop001 = product.slug === 'remera-oversize-drop-001' && product.collection?.slug === 'drop-001'
   const { t } = useSitePreferences()
   const items = [
-    { id: 'materiales', title: t('materialsCare'), body: typeof product.material === 'string' && product.material.trim() ? product.material : t('unconfirmedCare') },
+    { id: 'materiales', title: t('materialsCare'), body: isDrop001 ? t('drop001Material') : t('unconfirmedCare') },
     { id: 'guia-de-talles', title: t('sizeGuide'), body: t('unconfirmedGuide') },
     { id: 'autenticidad', title: t('authenticity'), body: t('verifyPaused') },
   ]
   return <div className="store-accordion">{items.map(({ id, title, body }) => <details key={id} id={id}>
-    <summary>{title}<span aria-hidden="true" /></summary><p>{body}</p>
+    <summary>{title}<span aria-hidden="true" /></summary>
+    {isDrop001 && id === 'guia-de-talles' ? <Drop001Guide /> : <p>{body}</p>}
   </details>)}</div>
 }
 
-function ProductDetails({ product, name }: { product: Product; name: string }) {
+function ProductDetails({ product, name }: { product: PublicProduct; name: string }) {
   const { t, locale } = useSitePreferences()
   const edition = originalEdition(product)
   return <div className="store-details">
     <p className="section-kicker font-mono">{[product.collection?.name, edition && `${t('editionOf')} ${edition} ${t('pieces')}`].filter(Boolean).join(' / ')}</p>
     <h1>{name}</h1>
     {product.price != null && product.currency && <p className="store-price">{formatPrice(product.price, product.currency, locale, true)}</p>}
-    {typeof product.color === 'string' && product.color.trim() && <p className="store-color">{t('colorLabel')}: {product.color}</p>}
-    <ProductActions product={product} name={name} />
+    <ProductActions product={product} />
     {product.description && <section className="store-description">
-      <h2>{t('descriptionLabel')}</h2><p>{product.description}</p>
+      <h2>{t('descriptionLabel')}</h2><p lang="es">{product.description}</p>
     </section>}
     <ProductAccordion product={product} />
     <p className="store-detail-slogan section-kicker font-mono" lang="en">THE PIECE YOU DIDN’T KNOW YOU NEEDED.</p>
   </div>
 }
 
-export default function ProductDetailPage({ slug, media }: { slug: string; media?: CampaignMedia }) {
+export function ProductDetailState({ retry, loading = false }: { retry?: () => void; loading?: boolean }) {
   const { t } = useSitePreferences()
-  const { data, error, isLoading, mutate } = useSWR(`/api/products/${encodeURIComponent(slug)}`, fetchProduct, { shouldRetryOnError: false })
-  const product = data?.product
-  const name = product?.name ?? product?.title ?? t('product')
+  return <main className="store-product store-page editorial-container">
+    <Breadcrumbs />
+    {loading ? <p className="catalog-state" role="status">{t('loadingCatalog')}</p> : retry ? <div className="catalog-state" role="alert"><p>{t('productError')}</p><button type="button" className="editorial-text-link" onClick={retry}>{t('retry')}</button></div>
+      : <div className="catalog-state"><h1>{t('missingProduct')}</h1><Link className="editorial-text-link" href="/catalogo">{t('back')}</Link></div>}
+  </main>
+}
+
+export default function ProductDetailPage({ product, media }: { product: PublicProduct; media?: CampaignMedia }) {
+  const { t } = useSitePreferences()
+  const name = product.name ?? t('product')
   return <main className="store-product store-page editorial-container">
     <Breadcrumbs product={product} name={name} />
-    {isLoading ? <p className="catalog-state" role="status">{t('loadingProduct')}</p> : error ? <div className="catalog-state" role="alert"><p>{t('productError')}</p><button type="button" className="editorial-text-link" onClick={() => void mutate()}>{t('retry')}</button></div> : product ? <article className="store-product-layout">
+    <article className="store-product-layout">
       <ProductGallery product={product} media={media} mode="detail" name={name} />
       <ProductDetails product={product} name={name} />
-    </article> : <div className="catalog-state"><h1>{t('missingProduct')}</h1><Link className="editorial-text-link" href="/catalogo">{t('back')}</Link></div>}
+    </article>
   </main>
 }

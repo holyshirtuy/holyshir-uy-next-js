@@ -41,7 +41,7 @@ export function CampaignHero({ title, tagline, kicker, edition, photos, cta, med
 export function EditorialSection({ title, description, photos, cta, variant, kicker }: { title: string; description?: string | null; photos?: [Photograph, Photograph]; cta?: { href: string; label: string }; variant?: 'collection'; kicker?: string }) {
   if (variant === 'collection') return <section className="phase-story editorial-container" aria-labelledby="story-title">
     <SectionHeading id="story-title" kicker={kicker ?? ''} title={title} />
-    {description && <p>{description}</p>}
+    {description && <p lang="es">{description}</p>}
   </section>
   return <section id="historia" className={cn('editorial-story', photos && 'has-campaign-media')} aria-labelledby="story-title">
     {photos && <div className="story-photos">

@@ -1,9 +1,8 @@
-import { ArchivePage } from '@/components/collection-list'
-import { readArchive } from '@/lib/public-collections'
+import { CommercialArchive } from '@/components/commercial-views'
 
-export const metadata = { title: 'Archivo | Holy Shirt' }
+export const metadata = { title: 'Archivo | Holy Shirt', robots: { index: false, follow: false } }
 export const dynamic = 'force-dynamic'
 
-export default async function Page() {
- return <ArchivePage result={await readArchive()} />
+export default function Page() {
+ return <CommercialArchive />
 }
