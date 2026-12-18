@@ -1,0 +1,37 @@
+name: HOLY SHIRT · Validación de integración
+on:
+  push:
+    branches:
+      - codex/holyshirt-integracion
+permissions:
+  contents: read
+jobs:
+  validar:
+    if: github.repository == 'holyshirtuy/holyshir-uy-next-js'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      HS_CATALOG_RPC_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.16.0'
+      - name: Dependencias del lockfile
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund pnpm@12.3.4
+          pnpm install --frozen-lockfile --ignore-scripts
+      - name: Tipos, regresiones y compilación sin red externa
+        run: |
+          sudo unshare --net -- bash -eu -c '
+            ip link set lo up
+            exec sudo -u "$1" env -i HOME="$2" PATH="$3" CI=true NEXT_TELEMETRY_DISABLED=1 HS_CATALOG_RPC_ENABLED=0 bash -eu -c "
+              ./node_modules/.bin/next typegen
+              ./node_modules/.bin/tsc --noEmit
+              node --test lib/*.test.mjs
+              ./node_modules/.bin/next build --webpack
+            "
+          ' -- "$(id -un)" "$HOME" "$PATH"
