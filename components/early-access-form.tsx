@@ -8,6 +8,7 @@ import { CampaignPhoto, SectionHeading } from './campaign-sections'
 import { useSitePreferences } from './site-preferences'
 import { buttonVariants } from './ui/button'
 import { cn } from '@/lib/utils'
+import { EARLY_ACCESS_CONSENT_VERSION } from '@/lib/early-access'
 
 export const earlyAccessHref = '/acceso-anticipado'
 
@@ -15,7 +16,7 @@ const copy = {
   es: {
     intro: 'Recibí noticias sobre los próximos drops y avisos de acceso anticipado.',
     email: 'Correo electrónico', emailExample: 'tu@email.com',
-    emailConsent: 'Acepto recibir por correo avisos del DROP 001.',
+    emailConsent: 'Acepto recibir notificaciones por correo sobre todos los drops, promociones e información de HOLY SHIRT.',
     details: 'Ver acceso anticipado',
     notice: 'El registro no reserva una prenda ni garantiza disponibilidad, acceso o compra. Podés cancelar las comunicaciones cuando quieras.',
     privacy: 'La política de privacidad estará disponible antes de abrir el registro.',
@@ -24,7 +25,7 @@ const copy = {
   en: {
     intro: 'Get news about upcoming drops and early-access announcements.',
     email: 'Email address', emailExample: 'you@email.com',
-    emailConsent: 'I agree to receive DROP 001 updates by email.',
+    emailConsent: 'I agree to receive email notifications about all drops, promotions and news from HOLY SHIRT.',
     details: 'View early access',
     notice: 'Signing up does not reserve a garment or guarantee availability, access, or purchase. You can unsubscribe at any time.',
     privacy: 'The privacy policy will be available before sign-ups open.',
@@ -51,7 +52,7 @@ export function EarlyAccessForm({ variant, whatsapp = null, emailAccess = null }
     try {
       const response = await fetch('/api/early-access', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
-        body: JSON.stringify({ email, consent, locale }),
+        body: JSON.stringify({ email, consent, consentVersion: EARLY_ACCESS_CONSENT_VERSION, locale }),
         signal: AbortSignal.timeout(5500),
       })
       const result = await response.json()
@@ -69,7 +70,7 @@ export function EarlyAccessForm({ variant, whatsapp = null, emailAccess = null }
         <input id={`${id}-email`} type="email" autoComplete="email" maxLength={254} placeholder={text.emailExample} value={email} onChange={event => { setEmail(event.target.value); if (state !== 'loading') setState('idle') }} required disabled={state === 'loading'} />
       </div>
       <div className="early-consents"><label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} required disabled={state === 'loading'} />{text.emailConsent}</label></div>
-      <p className="early-privacy-copy">{locale === 'es' ? 'HOLY SHIRT guardará tu correo y el consentimiento para avisos de este drop. Podés solicitar acceso, corrección, baja o eliminación por ' : 'HOLY SHIRT will store your email and consent for updates on this drop. You can request access, correction, withdrawal or deletion via '}<a href={emailAccess.contactHref} rel="noreferrer">WhatsApp</a>.</p>
+      <p className="early-privacy-copy">{locale === 'es' ? 'HOLY SHIRT guardará tu correo y el consentimiento para enviarte notificaciones de drops, promociones e información de la marca. Podés solicitar acceso, corrección, baja o eliminación por ' : 'HOLY SHIRT will store your email and consent to send drop notifications, promotions and brand news. You can request access, correction, withdrawal or deletion via '}<a href={emailAccess.contactHref} rel="noreferrer">WhatsApp</a>.</p>
       <button type="submit" className={cta} disabled={!consent || state === 'loading'}>{state === 'loading' ? (locale === 'es' ? 'Registrando…' : 'Registering…') : t('signUp')}<ArrowUpRight aria-hidden="true" data-icon="inline-end" /></button>
       {state === 'success' && <p className="early-result" role="status">{locale === 'es' ? '¡Listo! Tu solicitud quedó registrada. No implica reserva ni compra.' : 'Done! Your request has been registered. It does not reserve or purchase a piece.'}</p>}
       {state === 'error' && <p className="early-result early-result-error" role="alert">{locale === 'es' ? 'No pudimos confirmar el registro. Probá nuevamente en unos minutos.' : 'We could not confirm registration. Please try again in a few minutes.'}</p>}

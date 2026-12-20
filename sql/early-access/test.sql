@@ -10,7 +10,7 @@ end $$;
 set role anon;
 do $$ begin
  begin
-  perform public.hs_early_access_register_v1('first@example.invalid',true,'es');
+  perform public.hs_early_access_register_v2('first@example.invalid',true,'es','holy-shirt-news-email-v2');
   raise exception 'closed endpoint unexpectedly callable';
  exception when insufficient_privilege then null; end;
 end $$;
@@ -22,24 +22,28 @@ set role anon;
 do $$ begin
  perform set_config('request.headers','{"x-hs-signup-key":"wrong"}',false);
  begin
-  perform public.hs_early_access_register_v1('first@example.invalid',true,'es');
+  perform public.hs_early_access_register_v2('first@example.invalid',true,'es','holy-shirt-news-email-v2');
   raise exception 'wrong key accepted';
  exception when insufficient_privilege then null; end;
  begin
-  insert into hs_early_access.signups(email,consent_version,locale) values('first@example.invalid','drop-001-email-v1','es');
+  insert into hs_early_access.signups(email,consent_version,locale) values('first@example.invalid','holy-shirt-news-email-v2','es');
   raise exception 'direct insert bypass';
  exception when insufficient_privilege then null; end;
  perform set_config('request.headers',json_build_object('x-hs-signup-key',repeat('a',64))::text,false);
  begin
-  perform public.hs_early_access_register_v1('first@example.invalid',false,'es');
+  perform public.hs_early_access_register_v2('first@example.invalid',false,'es','holy-shirt-news-email-v2');
   raise exception 'missing consent accepted';
  exception when invalid_parameter_value then null; end;
  begin
-  perform public.hs_early_access_register_v1('bad-address',true,'es');
+  perform public.hs_early_access_register_v2('first@example.invalid',true,'es','drop-001-email-v1');
+  raise exception 'old consent accepted';
+ exception when invalid_parameter_value then null; end;
+ begin
+  perform public.hs_early_access_register_v2('bad-address',true,'es','holy-shirt-news-email-v2');
   raise exception 'invalid address accepted';
  exception when check_violation then null; end;
- if not public.hs_early_access_register_v1('First@Example.Invalid',true,'es') then raise exception 'valid insert failed'; end if;
- if not public.hs_early_access_register_v1('first@example.invalid',true,'en') then raise exception 'duplicate not neutral'; end if;
+ if not public.hs_early_access_register_v2('First@Example.Invalid',true,'es','holy-shirt-news-email-v2') then raise exception 'valid insert failed'; end if;
+ if not public.hs_early_access_register_v2('first@example.invalid',true,'en','holy-shirt-news-email-v2') then raise exception 'duplicate not neutral'; end if;
  begin
   perform email from hs_early_access.signups;
   raise exception 'anon SELECT allowed';
@@ -59,12 +63,12 @@ do $$ begin
 end $$;
 reset role;
 do $$ begin
- if (select count(*) from hs_early_access.signups) <> 1 or not exists(select 1 from hs_early_access.signups where email='first@example.invalid' and locale='es' and consent_version='drop-001-email-v1' and confirmed_at is null) then raise exception 'duplicate or consent failure'; end if;
+ if (select count(*) from hs_early_access.signups) <> 1 or not exists(select 1 from hs_early_access.signups where email='first@example.invalid' and locale='es' and consent_version='holy-shirt-news-email-v2' and confirmed_at is null) then raise exception 'duplicate or consent failure'; end if;
 end $$;
 set role authenticated;
 do $$ begin
  begin
-  perform public.hs_early_access_register_v1('second@example.invalid',true,'es');
+  perform public.hs_early_access_register_v2('second@example.invalid',true,'es','holy-shirt-news-email-v2');
   raise exception 'authenticated execute allowed';
  exception when insufficient_privilege then null; end;
 end $$;
@@ -81,9 +85,9 @@ reset role;
 alter sequence hs_early_access.signups_id_seq restart with 5000;
 set role anon;
 do $$ begin
- if not public.hs_early_access_register_v1('last@example.invalid',true,'es') then raise exception 'last slot failed'; end if;
+ if not public.hs_early_access_register_v2('last@example.invalid',true,'es','holy-shirt-news-email-v2') then raise exception 'last slot failed'; end if;
  begin
-  perform public.hs_early_access_register_v1('overflow@example.invalid',true,'es');
+  perform public.hs_early_access_register_v2('overflow@example.invalid',true,'es','holy-shirt-news-email-v2');
   raise exception 'capacity bypass';
  exception when sqlstate '2200H' then null; end;
 end $$;
@@ -92,7 +96,7 @@ update hs_early_access.settings set enabled=false;
 set role anon;
 do $$ begin
  begin
-  perform public.hs_early_access_register_v1('closed@example.invalid',true,'es');
+  perform public.hs_early_access_register_v2('closed@example.invalid',true,'es','holy-shirt-news-email-v2');
   raise exception 'closed endpoint accepted';
  exception when insufficient_privilege then null; end;
 end $$;

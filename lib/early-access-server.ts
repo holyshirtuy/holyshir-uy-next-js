@@ -34,7 +34,7 @@ export async function persistEarlyAccess(config: EarlyAccessConfig, signup: Sign
   const response = await transport(config.rpc, {
    method: 'POST', cache: 'no-store', credentials: 'omit', redirect: 'error', signal: controller.signal,
    headers: { apikey: config.key, 'x-hs-signup-key': config.writeKey, 'Content-Type': 'application/json', Accept: 'application/json' },
-   body: JSON.stringify({p_email: signup.email,p_consent: true,p_locale: signup.locale}),
+   body: JSON.stringify({p_email: signup.email,p_consent: true,p_locale: signup.locale,p_consent_version: signup.consentVersion}),
   })
   if (!response.ok || response.redirected || !response.body || response.headers.get('content-type')?.split(';')[0].trim() !== 'application/json') return 'unavailable'
   const reader = response.body.getReader()

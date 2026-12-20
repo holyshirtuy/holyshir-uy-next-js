@@ -11,7 +11,7 @@ select
  not has_any_column_privilege('anon','hs_early_access.signups','UPDATE') as anon_no_update,
  not has_table_privilege('anon','hs_early_access.signups','DELETE') as anon_no_delete,
  not has_column_privilege('anon','hs_early_access.settings','key_sha256','SELECT') as anon_no_digest_read,
- has_function_privilege('anon','public.hs_early_access_register_v1(text,boolean,text)','EXECUTE') as anon_rpc,
- not has_function_privilege('authenticated','public.hs_early_access_register_v1(text,boolean,text)','EXECUTE') as auth_no_rpc,
- not has_function_privilege('service_role','public.hs_early_access_register_v1(text,boolean,text)','EXECUTE') as service_no_rpc,
- (select not prosecdef from pg_proc where oid='public.hs_early_access_register_v1(text,boolean,text)'::regprocedure) as invoker;
+ has_function_privilege('anon','public.hs_early_access_register_v2(text,boolean,text,text)','EXECUTE') as anon_rpc,
+ not has_function_privilege('authenticated','public.hs_early_access_register_v2(text,boolean,text,text)','EXECUTE') as auth_no_rpc,
+ not has_function_privilege('service_role','public.hs_early_access_register_v2(text,boolean,text,text)','EXECUTE') as service_no_rpc,
+ (select not prosecdef from pg_proc where oid='public.hs_early_access_register_v2(text,boolean,text,text)'::regprocedure) as invoker;

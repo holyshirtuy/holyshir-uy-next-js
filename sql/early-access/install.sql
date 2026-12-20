@@ -6,7 +6,7 @@ set local statement_timeout = '15s';
 do $guard$
 begin
  if pg_catalog.to_regnamespace('hs_early_access') is not null
-    or pg_catalog.to_regprocedure('public.hs_early_access_register_v1(text,boolean,text)') is not null then
+    or exists(select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'hs_early_access_register_%') then
    raise exception 'BLOCKED_EARLY_ACCESS_ALREADY_EXISTS';
  end if;
 end
@@ -46,7 +46,7 @@ create table hs_early_access.signups (
  -- Sequence exhaustion fails closed until an explicit administrative review.
  id bigint generated always as identity (maxvalue 5000 no cycle) unique,
  registered_at timestamptz not null default now(),
- consent_version text not null check (consent_version = 'drop-001-email-v1'),
+ consent_version text not null check (consent_version = 'holy-shirt-news-email-v2'),
  locale text not null check (locale in ('es','en')),
  confirmed_at timestamptz,
  constraint normalized_email check (
@@ -63,7 +63,7 @@ grant insert(email,consent_version,locale) on hs_early_access.signups to anon;
 create policy insert_with_server_credential on hs_early_access.signups for insert to anon
  with check (hs_early_access.credential_ok());
 
-create function public.hs_early_access_register_v1(p_email text,p_consent boolean,p_locale text)
+create function public.hs_early_access_register_v2(p_email text,p_consent boolean,p_locale text,p_consent_version text)
  returns boolean language plpgsql volatile security invoker
  set search_path = pg_catalog as $function$
 declare violated_constraint text;
@@ -71,13 +71,13 @@ begin
  if current_user <> 'anon' or not hs_early_access.credential_ok() then
   raise exception using errcode='42501', message='registration unavailable';
  end if;
- if p_consent is distinct from true or p_locale is null or p_locale not in ('es','en')
+ if p_consent is distinct from true or p_consent_version is distinct from 'holy-shirt-news-email-v2' or p_locale is null or p_locale not in ('es','en')
     or p_email is null or octet_length(p_email)>254 then
   raise exception using errcode='22023',message='invalid registration';
  end if;
  begin
   insert into hs_early_access.signups(email,consent_version,locale)
-  values (lower(btrim(p_email)),'drop-001-email-v1',p_locale);
+  values (lower(btrim(p_email)),p_consent_version,p_locale);
  exception when unique_violation then
   -- Return the same response only for the email primary key conflict.
   get stacked diagnostics violated_constraint = constraint_name;
@@ -86,8 +86,8 @@ begin
  return true;
 end
 $function$;
-revoke all on function public.hs_early_access_register_v1(text,boolean,text) from public, anon, authenticated, service_role;
-grant execute on function public.hs_early_access_register_v1(text,boolean,text) to anon;
+revoke all on function public.hs_early_access_register_v2(text,boolean,text,text) from public, anon, authenticated, service_role;
+grant execute on function public.hs_early_access_register_v2(text,boolean,text,text) to anon;
 -- No new global defaults, roles or settings. Reload only this schema cache.
 notify pgrst, 'reload schema';
 commit;

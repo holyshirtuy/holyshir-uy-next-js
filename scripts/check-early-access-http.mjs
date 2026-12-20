@@ -14,10 +14,11 @@ try {
  for(const path of ['/','/acceso-anticipado']){
   const html=await(await fetch(origin+path)).text()
   assert.match(html,/<form/)
+  assert.match(html,/Acepto recibir notificaciones por correo sobre todos los drops, promociones e información de HOLY SHIRT/)
   assert.equal((html.match(/type="email"/g)??[]).length,1)
   assert.doesNotMatch(html,/type="tel"|sb_publishable_fixture_fixture|a{64}|x-hs-signup-key/)
  }
- const submit=(email,consent=true,headers={})=>fetch(origin+'/api/early-access',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...headers},body:JSON.stringify({email,consent,locale:'es'})})
+ const submit=(email,consent=true,headers={})=>fetch(origin+'/api/early-access',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...headers},body:JSON.stringify({email,consent,consentVersion:'holy-shirt-news-email-v2',locale:'es'})})
  for(const email of ['Signup@Example.Invalid','signup@example.invalid']){
   const r=await submit(email)
   assert.equal(r.status,200);assert.deepEqual(await r.json(),{status:'registered'});assert.match(r.headers.get('cache-control'),/no-store/)
