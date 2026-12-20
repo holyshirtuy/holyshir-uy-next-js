@@ -11,11 +11,13 @@ const cases = [
  ['/colecciones', 'DROP 001'],
  ['/colecciones/drop-001', 'Ver prenda'],
  ['/archivo', 'historial completo'],
+ ['/condiciones-de-compra', 'Condiciones de compra'],
+ ['/arrepentimiento', 'Botón de arrepentimiento'],
 ]
 
-async function run(mode, check) {
+async function run(mode, check, contact = '0') {
  const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '3091'], {
-  env: { ...process.env, HS_MANUAL_LAUNCH_MODE: mode, HS_CATALOG_RPC_ENABLED: '0', HS_MANUAL_WHATSAPP_NUMBER: '+59890000000' },
+  env: { ...process.env, HS_MANUAL_LAUNCH_MODE: mode, HS_CATALOG_RPC_ENABLED: '0', HS_MANUAL_WHATSAPP_NUMBER: '+59890000000', HS_CONSUMER_CONTACT_ENABLED: contact },
   stdio: ['ignore','inherit','inherit'],
  })
  try {
@@ -43,6 +45,7 @@ await run('preview', async () => {
   assert.match(response.headers.get('cache-control') ?? '', /no-store/i, path)
   const html = await response.text()
   assert.ok(html.includes(expected), path + ' falta ' + expected)
+  assert.match(html, /href=["']\/arrepentimiento["']/)
   assert.doesNotMatch(html, /href=["']https:\/\/wa\.me\//i)
   assert.doesNotMatch(html, /59890000000/)
   console.log('PREVIEW PASS', path)
@@ -70,3 +73,18 @@ await run('consultation', async () => {
  assert.doesNotMatch(html, /59890000000/)
  console.log('CONSULTATION BLOCKED WITHOUT APPROVED PHOTOS')
 })
+
+await run('off', async () => {
+ for (const locale of ['es','en']) {
+  const response = await fetch(origin + '/arrepentimiento', { headers: { Cookie: 'hs_locale=' + locale } })
+  assert.equal(response.status,200)
+  assert.match(response.headers.get('cache-control') ?? '', /no-store/i)
+  const html = await response.text()
+  assert.match(html, /href="https:\/\/wa\.me\/59890000000\?text=/)
+  assert.match(html, locale === 'es' ? /Solicitar por WhatsApp/ : /Request via WhatsApp/)
+  const terms = await (await fetch(origin + '/condiciones-de-compra', {headers:{Cookie:'hs_locale='+locale}})).text()
+  assert.match(terms,locale === 'es' ? /Condiciones de compra/ : /Purchase terms/)
+  assert.doesNotMatch(terms,/59890000000/)
+  console.log('WITHDRAWAL CONTACT PASS',locale,'sales off; link not opened')
+ }
+}, '1')

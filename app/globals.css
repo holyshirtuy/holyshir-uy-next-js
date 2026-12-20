@@ -660,3 +660,22 @@ body:has(.store-page) .site-nav [data-active='true'] { text-decoration: underlin
   .phase-card-between .phase-image { max-height: 25rem; }
   .phase-between-archive { padding-block: 2.5rem 4rem; }
 }
+
+/* Consumer information: prominent first-access link, independent of drop status. */
+.site-banner { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: .125rem 1.25rem; padding-inline: 1rem; }
+.consumer-header-link { display: inline-flex; min-height: 2rem; align-items: center; justify-content: center; padding-inline: .65rem; border: 1px solid currentColor; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.consumer-header-link:hover { background: var(--foreground); color: var(--background); }
+.consumer-footer-links { display: flex; gap: .25rem 1.5rem; flex-wrap: wrap; }
+.consumer-footer-links a { text-transform: none; text-decoration: underline; }
+.consumer-page { min-height: 60svh; padding-block: clamp(2.5rem, 7vw, 6rem); }
+.consumer-copy { max-width: 46rem; margin-inline: auto; display: grid; gap: 2rem; }
+.consumer-copy h1 { font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.08; letter-spacing: -.035em; }
+.consumer-copy section { display: grid; gap: .75rem; border-top: 1px solid var(--divider); padding-top: 1.5rem; }
+.consumer-copy h2 { font-size: 1.25rem; line-height: 1.3; }
+.consumer-copy p { max-width: 65ch; }
+.consumer-inline-link { justify-self: start; text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
+.consumer-action { display: inline-flex; align-items: center; justify-content: center; justify-self: start; min-height: 2.75rem; padding: .75rem 1.25rem; background: var(--foreground); color: var(--background); font-weight: 600; }
+.consumer-action:hover { text-decoration: underline; }
+@media (max-width: 35rem) {
+ .site-banner { flex-direction: column; gap: .25rem; padding-block: .4rem; }
+}

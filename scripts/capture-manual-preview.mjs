@@ -143,7 +143,7 @@ try {
   await c.cmd('Emulation.setEmulatedMedia', { features:[{name:'prefers-color-scheme',value:variant.theme},{name:'prefers-reduced-motion',value:'reduce'}] })
   await c.cmd('Network.setCookie', { name:'hs_theme', value:variant.theme, url:site })
   await c.cmd('Network.setCookie', { name:'hs_locale', value:'es', url:site })
-  for(const [name,path,expected] of [['home','/','DROP 001'],['catalogo','/catalogo','DROP 001'],['detalle','/producto/remera-oversize-drop-001','Consultar por WhatsApp']]){
+  for(const [name,path,expected] of [['home','/','DROP 001'],['catalogo','/catalogo','DROP 001'],['detalle','/producto/remera-oversize-drop-001','Consultar por WhatsApp'],['condiciones','/condiciones-de-compra','Condiciones de compra'],['arrepentimiento','/arrepentimiento','Botón de arrepentimiento']]){
    c.events.length=0
    const nav=await c.cmd('Page.navigate',{url:site+path})
    assert.ok(!nav.errorText)
@@ -160,6 +160,7 @@ try {
    assert.ok(metric.text.toLocaleLowerCase('es').includes(expected.toLocaleLowerCase('es')), 'texto esperado ausente: ' + name + ' ' + variant.name)
    assert.ok(metric.doc<=metric.width+1, 'desborde horizontal '+name+' '+variant.name+' '+metric.doc+'/'+metric.width)
    if(name==='detalle') assert.equal(metric.disabled,true)
+   assert.equal(await c.eval(`(()=>{const a=document.querySelector('.consumer-header-link'); if(!a)return false;const r=a.getBoundingClientRect();return a.textContent==='Botón de arrepentimiento'&&r.width>0&&r.height>=32&&r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth+1&&getComputedStyle(a).visibility==='visible'})()`),true,'Refund link visible on first access')
    await c.eval('document.fonts.ready.then(()=>true)')
    await delay(350)
    const layout=await c.cmd('Page.getLayoutMetrics')

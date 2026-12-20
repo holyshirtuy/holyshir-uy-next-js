@@ -49,7 +49,7 @@ function MobileNavigation() {
 export function SiteHeader() {
   const { t } = useSitePreferences()
   return <header className="site-header" id="inicio">
-    <div className="site-banner font-mono" lang="en">INDEPENDENT STREETWEAR / NO RESTOCKS</div>
+    <div className="site-banner font-mono"><span lang="en">INDEPENDENT STREETWEAR / NO RESTOCKS</span><Link href="/arrepentimiento" className="consumer-header-link" lang="es" prefetch={false}>Botón de arrepentimiento</Link></div>
     <div className="header-inner editorial-container">
       <MobileNavigation />
       <Link className="brand-link" href="/" aria-label={`Holy Shirt — ${t('home')}`}>
@@ -73,6 +73,10 @@ export function SiteFooter() {
         </div>
         <nav aria-label={t('nav')}><NavigationLinks /><Link href="/archivo" aria-current={pathname === '/archivo' ? 'page' : undefined}>{locale === 'es' ? 'Archivo' : 'Archive'}</Link></nav>
       </div>
+      <nav className="consumer-footer-links" aria-label={locale === "es" ? "Información de compra" : "Purchase information"}>
+        <Link href="/condiciones-de-compra" prefetch={false}>{locale === "es" ? "Condiciones de compra" : "Purchase terms"}</Link>
+        <Link href="/arrepentimiento" lang="es" prefetch={false}>Botón de arrepentimiento</Link>
+      </nav>
       <div className="footer-meta">
         <p className="font-mono">© HOLY SHIRT / 2026</p>
         <div className="footer-preferences"><LanguageSwitcher /><ThemeSwitcher /></div>
