@@ -1,5 +1,8 @@
 type Env = Readonly<Record<string, string | undefined>>
 export const EARLY_ACCESS_CONSENT_VERSION = 'holy-shirt-news-email-v2'
+// Leave client-side headroom over one bounded server-side HTTPS attempt.
+export const EARLY_ACCESS_TRANSPORT_TIMEOUT_MS = 7000
+export const EARLY_ACCESS_CLIENT_TIMEOUT_MS = 10000
 export type Signup = { email: string; consent: true; consentVersion: typeof EARLY_ACCESS_CONSENT_VERSION; locale: 'es' | 'en' }
 export type EarlyAccessConfig = { origin: string; rpc: string; key: string; writeKey: string; contactHref: string }
 

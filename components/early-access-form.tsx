@@ -8,7 +8,7 @@ import { CampaignPhoto, SectionHeading } from './campaign-sections'
 import { useSitePreferences } from './site-preferences'
 import { buttonVariants } from './ui/button'
 import { cn } from '@/lib/utils'
-import { EARLY_ACCESS_CONSENT_VERSION } from '@/lib/early-access'
+import { EARLY_ACCESS_CLIENT_TIMEOUT_MS, EARLY_ACCESS_CONSENT_VERSION } from '@/lib/early-access'
 
 export const earlyAccessHref = '/acceso-anticipado'
 
@@ -53,7 +53,7 @@ export function EarlyAccessForm({ variant, whatsapp = null, emailAccess = null }
       const response = await fetch('/api/early-access', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
         body: JSON.stringify({ email, consent, consentVersion: EARLY_ACCESS_CONSENT_VERSION, locale }),
-        signal: AbortSignal.timeout(5500),
+        signal: AbortSignal.timeout(EARLY_ACCESS_CLIENT_TIMEOUT_MS),
       })
       const result = await response.json()
       if (!response.ok || result?.status !== 'registered') throw new Error('registration')

@@ -1,5 +1,5 @@
 import type { EarlyAccessConfig, Signup } from './early-access'
-import { parseSignup } from './early-access'
+import { EARLY_ACCESS_TRANSPORT_TIMEOUT_MS, parseSignup } from './early-access'
 
 type Result = 'registered' | 'unavailable'
 const BODY_LIMIT = 1024
@@ -29,7 +29,7 @@ async function boundedBody(request: Request): Promise<unknown> {
 
 export async function persistEarlyAccess(config: EarlyAccessConfig, signup: Signup, transport: typeof fetch = fetch): Promise<Result> {
  const controller = new AbortController()
- const timer = setTimeout(() => controller.abort(), 2500)
+ const timer = setTimeout(() => controller.abort(), EARLY_ACCESS_TRANSPORT_TIMEOUT_MS)
  try {
   const response = await transport(config.rpc, {
    method: 'POST', cache: 'no-store', credentials: 'omit', redirect: 'error', signal: controller.signal,
