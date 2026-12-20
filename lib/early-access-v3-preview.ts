@@ -23,6 +23,7 @@ export function earlyAccessV3SignupPreview(env: NodeJS.ProcessEnv = process.env)
      !env.HS_EARLY_ACCESS_V3_TURNSTILE_SECRET ||
      !env.HS_EARLY_ACCESS_V3_BREVO_KEY ||
      !env.HS_EARLY_ACCESS_V3_TEST_EMAIL ||
-     !env.HS_EARLY_ACCESS_V3_STAGING_DB_PASSWORD) return null
+     !env.HS_EARLY_ACCESS_V3_STAGING_DB_PASSWORD ||
+     !env.HS_EARLY_ACCESS_V3_STAGING_DB_CA) return null
  return { ...preview, siteKey }
 }

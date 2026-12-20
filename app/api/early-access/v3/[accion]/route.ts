@@ -14,12 +14,13 @@ function stagingPool() {
  const host = process.env.HS_EARLY_ACCESS_V3_STAGING_DB_HOST
  const user = process.env.HS_EARLY_ACCESS_V3_STAGING_DB_USER
  const password = process.env.HS_EARLY_ACCESS_V3_STAGING_DB_PASSWORD
+ const ca = process.env.HS_EARLY_ACCESS_V3_STAGING_DB_CA
  const direct = host === 'db.' + stagingRef + '.supabase.co' && user === previewRole
  const pooled = !!host && /^aws-[0-9]+-sa-east-1\.pooler\.supabase\.com$/.test(host) && user === previewRole + '.' + stagingRef
- if ((!direct && !pooled) || !password) return null
+ if ((!direct && !pooled) || !password || !ca) return null
  return pool ??= new Pool({
   host, user, password, database: 'postgres', port: 5432,
-  ssl: { rejectUnauthorized: true },
+  ssl: { ca, rejectUnauthorized: true },
   connectionTimeoutMillis: 2500, statement_timeout: 3000, query_timeout: 4000,
   max: 2, idleTimeoutMillis: 5000,
  })
