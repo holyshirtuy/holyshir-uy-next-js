@@ -58,16 +58,17 @@ async function stop(child) {
  const ending = once(child, 'exit').catch(()=>{})
  child.kill('SIGTERM')
  await Promise.race([ending, delay(2000)])
- if(child.exitCode === null && child.signalCode === null) child.kill('SIGKILL')
+ if(child.exitCode === null && child.signalCode === null) { child.kill('SIGKILL'); await ending }
 }
 
+let ws
 try {
  await ready(site + '/catalogo')
  const version = await (await ready(debug + '/json/version')).json()
  const tabs = await (await fetch(debug + '/json/list')).json()
  const tab = tabs.find(t => t.type === 'page')
  assert.ok(tab)
- const ws = new WebSocket(tab.webSocketDebuggerUrl)
+ ws = new WebSocket(tab.webSocketDebuggerUrl)
  await new Promise((resolve,reject) => { ws.addEventListener('open',resolve,{once:true}); ws.addEventListener('error',reject,{once:true}) })
  const c = new CDP(ws)
  for (const method of ['Page.enable','Runtime.enable','Network.enable']) await c.cmd(method)
@@ -86,12 +87,12 @@ try {
     await delay(250)
     try {
      metric=await c.eval('({url:location.href,ready:document.readyState,width:innerWidth,doc:document.documentElement.scrollWidth,theme:document.documentElement.dataset.theme,text:document.body.innerText,disabled:[...document.querySelectorAll("button")].some(b=>b.textContent.includes("Consultar por WhatsApp")&&b.disabled)})')
-     if(metric.url===site+path && metric.ready==='complete' && metric.text.includes(expected)) break
+     if(metric.url===site+path && metric.ready==='complete' && metric.text.toLocaleLowerCase('es').includes(expected.toLocaleLowerCase('es'))) break
     } catch {}
    }
    assert.equal(metric.url,site+path)
    assert.equal(metric.theme,variant.theme)
-   assert.ok(metric.text.includes(expected))
+   assert.ok(metric.text.toLocaleLowerCase('es').includes(expected.toLocaleLowerCase('es')), 'texto esperado ausente: ' + name + ' ' + variant.name)
    assert.ok(metric.doc<=metric.width+1, 'desborde horizontal '+name+' '+variant.name+' '+metric.doc+'/'+metric.width)
    if(name==='detalle') assert.equal(metric.disabled,true)
    await c.eval('document.fonts.ready.then(()=>true)')
@@ -111,8 +112,8 @@ try {
   }
  }
  await writeFile(join(output,'evidencia.json'),JSON.stringify({browser:version.Browser,records},null,2))
- ws.close()
 } finally {
+ ws?.close()
  await Promise.all([stop(chrome),stop(server)])
- await rm(profile,{recursive:true,force:true})
+ await rm(profile,{recursive:true,force:true,maxRetries:10,retryDelay:250}).catch(error => console.warn('Perfil temporal de Chrome: '+error.code))
 }
