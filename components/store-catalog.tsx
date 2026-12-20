@@ -14,9 +14,9 @@ import { useSitePreferences } from './site-preferences'
 const defaultQuery = '/api/products?sort=newest'
 const filterKeys = ['category', 'collection', 'size', 'sort'] as const
 const sorts = ['newest', 'price_asc', 'price_desc']
-type Filter = (typeof filterKeys)[number]
+export type Filter = (typeof filterKeys)[number]
 
-function CatalogFilters({ products, filters, update }: {
+export function CatalogFilters({ products, filters, update }: {
   products: PublicProduct[]; filters: Record<Filter, string>; update: (key?: Filter, value?: string) => void
 }) {
   const { t } = useSitePreferences()

@@ -33,5 +33,6 @@ jobs:
               ./node_modules/.bin/tsc --noEmit
               node --test lib/*.test.mjs
               ./node_modules/.bin/next build --webpack
+              node scripts/check-manual-preview.mjs
             "
           ' -- "$(id -un)" "$HOME" "$PATH"

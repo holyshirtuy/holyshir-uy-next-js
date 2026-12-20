@@ -7,6 +7,8 @@ import type { PublicProduct } from '@/lib/product-dto'
 import type { CampaignMedia } from './campaign-sections'
 import { ProductGallery } from './product-gallery'
 import { ProductActions } from './product-actions'
+import { ManualProductActions } from './manual-product-actions'
+import type { ManualLaunch } from '@/lib/manual-launch'
 import { useSitePreferences } from './site-preferences'
 
 function Breadcrumbs({ product, name }: { product?: PublicProduct; name?: string }) {
@@ -55,16 +57,16 @@ function ProductAccordion({ product }: { product: PublicProduct }) {
   </details>)}</div>
 }
 
-function ProductDetails({ product, name }: { product: PublicProduct; name: string }) {
+function ProductDetails({ product, name, manual }: { product: PublicProduct; name: string; manual?: ManualLaunch }) {
   const { t, locale } = useSitePreferences()
   const edition = originalEdition(product)
   return <div className="store-details">
     <p className="section-kicker font-mono">{[product.collection?.name, edition && `${t('editionOf')} ${edition} ${t('pieces')}`].filter(Boolean).join(' / ')}</p>
     <h1>{name}</h1>
     {product.price != null && product.currency && <p className="store-price">{formatPrice(product.price, product.currency, locale, true)}</p>}
-    <ProductActions product={product} />
+    {manual ? <ManualProductActions launch={manual} sizes={product.sizes} /> : <ProductActions product={product} />}
     {product.description && <section className="store-description">
-      <h2>{t('descriptionLabel')}</h2><p lang="es">{product.description}</p>
+      <h2>{t('descriptionLabel')}</h2><p lang={manual ? locale : "es"}>{product.description}</p>
     </section>}
     <ProductAccordion product={product} />
     <p className="store-detail-slogan section-kicker font-mono" lang="en">THE PIECE YOU DIDN’T KNOW YOU NEEDED.</p>
@@ -80,14 +82,14 @@ export function ProductDetailState({ retry, loading = false }: { retry?: () => v
   </main>
 }
 
-export default function ProductDetailPage({ product, media }: { product: PublicProduct; media?: CampaignMedia }) {
+export default function ProductDetailPage({ product, media, manual }: { product: PublicProduct; media?: CampaignMedia; manual?: ManualLaunch }) {
   const { t } = useSitePreferences()
   const name = product.name ?? t('product')
   return <main className="store-product store-page editorial-container">
     <Breadcrumbs product={product} name={name} />
     <article className="store-product-layout">
       <ProductGallery product={product} media={media} mode="detail" name={name} />
-      <ProductDetails product={product} name={name} />
+      <ProductDetails product={product} name={name} manual={manual} />
     </article>
   </main>
 }

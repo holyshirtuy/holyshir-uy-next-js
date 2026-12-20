@@ -14,7 +14,7 @@ function productHref(product: Product) {
   return `/producto/${encodeURIComponent(product.slug!.trim())}`
 }
 
-export function FeaturedProduct({ product, media, storefront, supporting, editorial }: { product: Product; media?: CampaignMedia; storefront?: boolean; supporting?: ReactNode; editorial?: { status: string; sellable: boolean } }) {
+export function FeaturedProduct({ product, media, storefront, supporting, editorial }: { product: Product; media?: CampaignMedia; storefront?: boolean; supporting?: ReactNode; editorial?: { status: string; sellable: boolean; showDetails?: boolean } }) {
   const { t, locale } = useSitePreferences()
   const images = imageSources(product)
   const name = product.name ?? product.title ?? t('product')
@@ -28,8 +28,8 @@ export function FeaturedProduct({ product, media, storefront, supporting, editor
     <div className="phase-piece-copy"><p className="section-kicker font-mono">{product.collection?.name} / {t('piece')}</p>
       <h3>{name}</h3><p>{editorial.status}</p>
       {edition && <p className="edition-note font-mono" lang="en">EDITION OF {edition} PIECES</p>}
-      {editorial.sellable && product.price != null && product.currency && <p className="store-price">{formatPrice(product.price, product.currency, locale, true)}</p>}
-      {editorial.sellable && <PieceLink product={product} />}
+      {(editorial.sellable || editorial.showDetails) && product.price != null && product.currency && <p className="store-price">{formatPrice(product.price, product.currency, locale, true)}</p>}
+      {(editorial.sellable || editorial.showDetails) && <PieceLink product={product} />}
     </div>
   </article>
   if (storefront) return <article className="store-featured">
@@ -76,7 +76,7 @@ function PieceLink({ product }: { product: Product }) {
   return <Link className={cn(buttonVariants({ size: 'site-control' }), 'campaign-cta')} prefetch={false} href={productHref(product)}>{t('viewPiece')}<ArrowUpRight aria-hidden="true" data-icon="inline-end" /></Link>
 }
 
-export function ProductCard({ product, storefront, media, editorial }: { product: Product; storefront?: boolean; media?: CampaignMedia; editorial?: { status: string; sellable: boolean } }) {
+export function ProductCard({ product, storefront, media, editorial }: { product: Product; storefront?: boolean; media?: CampaignMedia; editorial?: { status: string; sellable: boolean; showDetails?: boolean } }) {
   const { t, locale } = useSitePreferences()
   const name = product.name ?? product.title ?? t('product')
   if (editorial) return <FeaturedProduct product={product} editorial={editorial} />
@@ -95,6 +95,6 @@ export function ProductCard({ product, storefront, media, editorial }: { product
   </article>
 }
 
-export function ProductGrid({ products, storefront, media, editorial }: { products: Product[]; storefront?: boolean; media?: CampaignMedia; editorial?: (product: Product) => { status: string; sellable: boolean } }) {
+export function ProductGrid({ products, storefront, media, editorial }: { products: Product[]; storefront?: boolean; media?: CampaignMedia; editorial?: (product: Product) => { status: string; sellable: boolean; showDetails?: boolean } }) {
   return <div className={editorial ? 'phase-piece-grid' : storefront ? 'store-grid' : 'product-grid'}>{products.map((product) => <ProductCard key={product.id ?? product.slug} product={product} storefront={storefront} media={media} editorial={editorial?.(product)} />)}</div>
 }
