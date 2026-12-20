@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtemp, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -13,7 +13,7 @@ const site = 'http://127.0.0.1:' + port
 const debug = 'http://127.0.0.1:' + debugPort
 if (synthetic) {
  assert.equal(process.env.CI, 'true')
- assert.deepEqual(await readdir('/sys/class/net'), ['lo'], 'Synthetic consultation requires only loopback')
+ assert.deepEqual(JSON.parse(execFileSync('ip',['-j','link','show'],{encoding:'utf8'})).map(device=>device.ifname), ['lo'], 'Synthetic consultation requires only loopback')
  assert.ok(!process.env.VERCEL)
 }
 const profile = await mkdtemp(join(tmpdir(), 'hs-preview-'))
