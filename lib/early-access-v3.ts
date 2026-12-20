@@ -1,0 +1,133 @@
+// Candidate only. No production route or environment wiring.
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { draftConfirmationEmail } from './early-access-confirmation-email-draft'
+import type { ConfirmationLocale } from './early-access-confirmation-email-draft'
+import type { Pool } from 'pg'
+type Purpose = 'confirm' | 'unsubscribe'
+type Signup = { email: string; locale: ConfirmationLocale; consent: true; consentVersion: 'holy-shirt-news-email-v3' }
+type Claim = Signup & { id: string; confirmDigest: string; unsubscribeDigest: string }
+type Delivery = 'accepted' | 'uncertain'
+export interface SubscriberRepository {
+ claim(input: Claim): Promise<boolean>
+ delivery(id: string, state: Delivery): Promise<void>
+ consume(purpose: Purpose, digest: string): Promise<void>
+}
+export const tokenDigest = (purpose: Purpose, token: unknown) => {
+ if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token) ||
+ Buffer.from(token,'base64url').toString('base64url') !== token) return null
+ return createHash('sha256').update('holy-shirt/subscriber/v1/' + purpose + '\0' + token).digest('hex')
+}
+export function parseV3(input: unknown): Signup | null {
+ if (!input || typeof input !== 'object' || Array.isArray(input)) return null
+ const v = input as Record<string,unknown>
+ if (Object.keys(v).sort().join(',') !== 'consent,consentVersion,email,locale' || v.consent !== true || v.consentVersion !== 'holy-shirt-news-email-v3' ||
+ (v.locale !== 'es' && v.locale !== 'en') || typeof v.email !== 'string') return null
+ const email = v.email.trim().toLowerCase()
+ if (email.length > 254 || !/^[a-z0-9._%+!-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(email)) return null
+ const local = email.split('@')[0]
+ if (local.length > 64 || local.startsWith('.') || local.endsWith('.') || local.includes('..')) return null
+ return {email, locale:v.locale, consent:true, consentVersion:'holy-shirt-news-email-v3'}
+}
+export function postgresSubscriberRepository(pool: Pick<Pool,'connect'|'query'>): SubscriberRepository {
+ return {
+  async claim(input) {
+   const c = await pool.connect()
+   let discard = false
+   try {
+    await c.query('begin')
+    const b = await c.query('update hs_early_access_v3.budget set attempted=attempted+1 where singleton and enabled and attempted<10 returning attempted')
+    if (b.rowCount !== 1) { await c.query('rollback'); return false }
+    const row = await c.query(`insert into hs_early_access_v3.subscribers
+     (id,email,locale,consent_version,confirm_digest,unsubscribe_digest,confirm_expires_at)
+     values($1,$2,$3,'holy-shirt-news-email-v3',$4,$5,statement_timestamp()+interval '24 hours')
+     on conflict(email) do nothing returning id`,[input.id,input.email,input.locale,input.confirmDigest,input.unsubscribeDigest])
+    if (row.rowCount !== 1) { await c.query('rollback'); return false }
+    await c.query('commit')
+    return true
+   } catch { discard=true; try { await c.query('rollback') } catch {} throw Error('subscriber claim failed') }
+   finally { c.release(discard) }
+  },
+  async delivery(id, state) {
+   await pool.query("update hs_early_access_v3.subscribers set delivery=$2 where id=$1 and delivery='claimed'",[id,state])
+  },
+  async consume(purpose,digest) {
+   // Atomic conditional UPDATE; no row or identifier returned to the caller.
+   const q = purpose === 'confirm'
+    ? 'update hs_early_access_v3.subscribers set confirmed_at=statement_timestamp() where confirm_digest=$1 and confirmed_at is null and withdrawn_at is null and statement_timestamp()<confirm_expires_at'
+    : 'update hs_early_access_v3.subscribers set withdrawn_at=statement_timestamp() where unsubscribe_digest=$1 and withdrawn_at is null'
+   await pool.query(q,[digest])
+  },
+ }
+}
+export function brevoConfirmationMailer(key: string, transport: typeof fetch = fetch) {
+ if (!key || /[\r\n]/.test(key)) throw Error('Invalid mail configuration')
+ return async (signup: Signup, confirm: string, unsubscribe: string): Promise<Delivery> => {
+  if (!tokenDigest('unsubscribe',unsubscribe)) return 'uncertain'
+  const mail = draftConfirmationEmail(signup.locale,confirm)
+  const url = 'https://www.holyshirt.uy/acceso-anticipado/baja#t=' + unsubscribe
+  const label = signup.locale === 'es' ? 'Dar de baja mi suscripción' : 'Unsubscribe'
+  try {
+   const res = await transport('https://api.brevo.com/v3/smtp/email',{
+    method:'POST',redirect:'error',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(7000),
+    headers:{'api-key':key,'Content-Type':'application/json',Accept:'application/json'},
+    body: JSON.stringify({sender:{name:'HOLY SHIRT',email:'hola@holyshirt.uy'},to:[{email:signup.email,contactPixelTrackingConsent:false}],
+      subject:mail.subject,textContent:mail.text+'\n\n'+label+': '+url,
+      htmlContent:mail.html.replace('</body>', '<p style="text-align:center"><a href="'+url+'">'+label+'</a></p></body>'),
+      tags:['early-access-confirmation']})
+   })
+   // A failed/ambiguous request is never retried automatically.
+   if (res.status !== 201 || res.redirected || !res.body) return 'uncertain'
+   const reader = res.body.getReader()
+   let bytes=0, data=''
+   const decoder = new TextDecoder()
+   try {
+    for (;;) { const r=await reader.read(); if(r.done)break; bytes+=r.value.length; if(bytes>2048){void reader.cancel();return 'uncertain'} data+=decoder.decode(r.value,{stream:true}) }
+    data+=decoder.decode()
+    const v=JSON.parse(data)
+    return typeof v.messageId==='string' && /^<[^<>\s]{1,240}>$/.test(v.messageId) ? 'accepted':'uncertain'
+   } finally {reader.releaseLock()}
+  } catch {return 'uncertain'}
+ }
+}
+export function createV3Service(repo: SubscriberRepository, send: ReturnType<typeof brevoConfirmationMailer>) {
+ return {
+  async register(input: unknown) {
+   const signup=parseV3(input)
+   if (!signup) return false
+   const id=randomUUID(), confirm=randomBytes(32).toString('base64url'), unsubscribe=randomBytes(32).toString('base64url')
+   if(await repo.claim({...signup,id,confirmDigest:tokenDigest('confirm',confirm)!,unsubscribeDigest:tokenDigest('unsubscribe',unsubscribe)!})){
+    const result=await send(signup,confirm,unsubscribe)
+    await repo.delivery(id,result)
+   }
+   return true // same result for duplicate / exhausted / disabled / accepted
+  },
+  async consume(purpose:Purpose, token:unknown) {
+   const digest=tokenDigest(purpose,token)
+   if(digest) await repo.consume(purpose,digest)
+  }
+ }
+}
+
+// Next-compatible explicit POST handler for isolated synthetic testing only.
+// No route imports this factory. Never instantiate it with real credentials
+// before policy, permission, Turnstile, tracking and cost gates are approved.
+export function createV3Handler(service: ReturnType<typeof createV3Service>, origin: string) {
+ const response = (status: number) => new Response(null,{status,headers:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}})
+ return async (request: Request, action:'register'|Purpose) => {
+  if(request.method !== 'POST') return response(405)
+  if(request.headers.get('origin')!==origin || request.headers.get('content-type')!=='application/json' || !request.body) return response(400)
+  const reader=request.body.getReader(), decoder=new TextDecoder('utf-8',{fatal:true})
+  let data='', bytes=0, expired=false
+  const timer=setTimeout(()=>{expired=true;void reader.cancel().catch(()=>{})},2000)
+  try {
+   for(;;){const r=await reader.read();if(expired)return response(400);if(r.done)break;bytes+=r.value.length;if(bytes>1024){void reader.cancel().catch(()=>{});return response(400)}data+=decoder.decode(r.value,{stream:true})}
+   data+=decoder.decode()
+   let body: unknown
+   try {body=JSON.parse(data)} catch {return response(400)}
+   if(action==='register')return response(await service.register(body)?202:400)
+   if(!body||typeof body!=='object'||Object.keys(body).join(',')!=='token')return response(400)
+   await service.consume(action,(body as {token:unknown}).token)
+   return response(202)
+  } catch {return response(503)} finally {clearTimeout(timer);reader.releaseLock()}
+ }
+}
