@@ -7,11 +7,13 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
 const synthetic = process.argv.includes('--synthetic-consultation')
+const prelaunchSignup = process.argv.includes('--prelaunch-whatsapp')
+const prelaunch = process.argv.includes('--prelaunch') || prelaunchSignup
 const port = synthetic ? '3092' : '3091'
 const debugPort = synthetic ? '9223' : '9222'
 const site = 'http://127.0.0.1:' + port
 const debug = 'http://127.0.0.1:' + debugPort
-if (synthetic) {
+if (synthetic || prelaunchSignup) {
  assert.equal(process.env.CI, 'true')
  assert.deepEqual(JSON.parse(execFileSync('ip',['-j','link','show'],{encoding:'utf8'})).map(device=>device.ifname), ['lo'], 'Synthetic consultation requires only loopback')
  assert.ok(!process.env.VERCEL)
@@ -20,7 +22,7 @@ const profile = await mkdtemp(join(tmpdir(), 'hs-preview-'))
 const output = 'visual-evidence'
 await mkdir(output, { recursive: true })
 const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', port], {
- env: { PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', HS_MANUAL_LAUNCH_MODE: synthetic ? 'consultation' : 'preview', HS_CATALOG_RPC_ENABLED: '0', ...(synthetic ? { HS_MANUAL_WHATSAPP_NUMBER: '+59890000000' } : {}) },
+ env: { PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', HS_MANUAL_LAUNCH_MODE: synthetic ? 'consultation' : 'preview', HS_CATALOG_RPC_ENABLED: '0', HS_PRELAUNCH_MODE: prelaunch ? '1' : '0', HS_EARLY_ACCESS_MODE: prelaunchSignup ? 'whatsapp' : 'off', ...(synthetic || prelaunchSignup ? { HS_MANUAL_WHATSAPP_NUMBER: '+59890000000' } : {}) },
  stdio: 'inherit',
 })
 const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-background-networking', '--disable-extensions', '--no-first-run', '--no-default-browser-check', '--remote-debugging-address=127.0.0.1', '--remote-debugging-port='+debugPort, '--user-data-dir=' + profile, 'about:blank'], { stdio: ['ignore', 'ignore', 'inherit'] })
@@ -143,7 +145,7 @@ try {
   await c.cmd('Emulation.setEmulatedMedia', { features:[{name:'prefers-color-scheme',value:variant.theme},{name:'prefers-reduced-motion',value:'reduce'}] })
   await c.cmd('Network.setCookie', { name:'hs_theme', value:variant.theme, url:site })
   await c.cmd('Network.setCookie', { name:'hs_locale', value:'es', url:site })
-  for(const [name,path,expected] of [['home','/','DROP 001'],['catalogo','/catalogo','DROP 001'],['detalle','/producto/remera-oversize-drop-001','Consultar por WhatsApp'],['condiciones','/condiciones-de-compra','Condiciones de compra'],['arrepentimiento','/arrepentimiento','Botón de arrepentimiento']]){
+  for(const [name,path,expected] of (prelaunch ? (prelaunchSignup ? [['early-wa-home','/','BE THERE FIRST'],['early-wa-access','/acceso-anticipado','BE THERE']] : [['prelaunch-home','/','BE THERE FIRST'],['prelaunch-access','/acceso-anticipado','BE THERE']]) : [['home','/','DROP 001'],['catalogo','/catalogo','DROP 001'],['detalle','/producto/remera-oversize-drop-001','Consultar por WhatsApp'],['condiciones','/condiciones-de-compra','Condiciones de compra'],['arrepentimiento','/arrepentimiento','Botón de arrepentimiento']])){
    c.events.length=0
    const nav=await c.cmd('Page.navigate',{url:site+path})
    assert.ok(!nav.errorText)
@@ -160,6 +162,11 @@ try {
    assert.ok(metric.text.toLocaleLowerCase('es').includes(expected.toLocaleLowerCase('es')), 'texto esperado ausente: ' + name + ' ' + variant.name)
    assert.ok(metric.doc<=metric.width+1, 'desborde horizontal '+name+' '+variant.name+' '+metric.doc+'/'+metric.width)
    if(name==='detalle') assert.equal(metric.disabled,true)
+   if(prelaunch) {
+    assert.equal(await c.eval("!!document.querySelector('main')&&!document.querySelector('.current-release, a[href=\"/catalogo\"], a[href=\"/colecciones\"], form')"),true)
+    const href = await c.eval("document.querySelector('a[href^=\"https://wa.me/\"]')?.href??null")
+    if(prelaunchSignup) { assert.ok(href); const url=new URL(href); assert.equal(url.pathname,'/59890000000'); assert.match(url.searchParams.get('text'),/quiero recibir/) } else assert.equal(href,null)
+   }
    assert.equal(await c.eval(`(()=>{const a=document.querySelector('.consumer-header-link'); if(!a)return false;const r=a.getBoundingClientRect();return a.textContent==='Botón de arrepentimiento'&&r.width>0&&r.height>=32&&r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth+1&&getComputedStyle(a).visibility==='visible'})()`),true,'Refund link visible on first access')
    await c.eval('document.fonts.ready.then(()=>true)')
    await delay(350)
@@ -172,12 +179,13 @@ try {
    const external=network.filter(u=>u.protocol.startsWith('http')&&u.origin!==site).map(u=>u.origin)
    const errors=c.events.filter(e=>e.method==='Runtime.exceptionThrown').map(e=>e.params.exceptionDetails.text)
    assert.equal(api.length,0,'solicitudes comerciales en vista previa')
+   if(prelaunch) assert.equal(external.length,0,'sin solicitudes externas en prelaunch')
    assert.equal(errors.length,0,'excepciones del navegador')
    records.push({variant:variant.name,page:name,viewport:variant.width,width:metric.width,documentWidth:metric.doc,height:Math.ceil(css.height),theme:metric.theme,contactDisabled:name==='detalle'?metric.disabled:null,api,external,errors})
    console.log('VISUAL PASS',name,variant.name)
   }
  }
- await writeFile(join(output,'evidencia.json'),JSON.stringify({browser:version.Browser,records},null,2))
+ await writeFile(join(output,prelaunchSignup?'evidencia-prelaunch-whatsapp.json':prelaunch?'evidencia-prelaunch.json':'evidencia.json'),JSON.stringify({browser:version.Browser,records},null,2))
  }
 } finally {
  ws?.close()

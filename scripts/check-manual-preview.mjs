@@ -15,9 +15,9 @@ const cases = [
  ['/arrepentimiento', 'Botón de arrepentimiento'],
 ]
 
-async function run(mode, check, contact = '0') {
+async function run(mode, check, contact = '0', prelaunch = '0', earlyAccess = 'off') {
  const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '3091'], {
-  env: { ...process.env, HS_MANUAL_LAUNCH_MODE: mode, HS_CATALOG_RPC_ENABLED: '0', HS_MANUAL_WHATSAPP_NUMBER: '+59890000000', HS_CONSUMER_CONTACT_ENABLED: contact },
+  env: { ...process.env, HS_MANUAL_LAUNCH_MODE: mode, HS_CATALOG_RPC_ENABLED: '0', HS_MANUAL_WHATSAPP_NUMBER: '+59890000000', HS_CONSUMER_CONTACT_ENABLED: contact, HS_PRELAUNCH_MODE: prelaunch, HS_EARLY_ACCESS_MODE: earlyAccess },
   stdio: ['ignore','inherit','inherit'],
  })
  try {
@@ -88,3 +88,46 @@ await run('off', async () => {
   console.log('WITHDRAWAL CONTACT PASS',locale,'sales off; link not opened')
  }
 }, '1')
+
+await run('preview', async () => {
+ for (const locale of ['es','en']) {
+  const headers = {Cookie:'hs_locale='+locale}
+  for (const path of ['/','/acceso-anticipado']) {
+   const response = await fetch(origin+path,{headers})
+   assert.equal(response.status,200,path)
+   assert.match(response.headers.get('cache-control')??'',/no-store/)
+   const html = await response.text()
+   assert.match(html,/BE THERE FIRST|BE THERE<.*FIRST/)
+   assert.doesNotMatch(html,/href="\/(?:catalogo|colecciones|archivo|certificado|producto)(?:["/])|class="current-release|59890000000|href="https:\/\/wa\.me\//)
+   assert.doesNotMatch(html,/<form/)
+   console.log('PRELAUNCH PASS',locale,path)
+  }
+ }
+ for (const path of ['/catalogo','/colecciones','/colecciones/drop-001','/archivo','/certificado','/producto/remera-oversize-drop-001']) {
+  const response=await fetch(origin+path,{redirect:'manual'})
+  assert.equal(response.status,307,path)
+  const location = new URL(response.headers.get('location'),origin)
+  assert.equal(location.pathname,'/acceso-anticipado')
+  assert.equal(location.search,'')
+  assert.match(response.headers.get('cache-control')??'',/no-store/)
+ }
+ for (const path of ['/api/products','/api/commerce?view=home','/api/products/remera-oversize-drop-001','/api/certificates/verify']) {
+  const response=await fetch(origin+path,{method:path.includes('certificates')?'POST':'GET'})
+  assert.equal(response.status,503,path)
+  assert.match(response.headers.get('cache-control')??'',/no-store/)
+ }
+}, '0', '1')
+
+await run('off', async () => {
+ for (const locale of ['es','en']) {
+  for(const path of ['/','/acceso-anticipado']) {
+   const response=await fetch(origin+path,{headers:{Cookie:'hs_locale='+locale}})
+   assert.equal(response.status,200)
+   const html=await response.text()
+   assert.match(html,/href="https:\/\/wa\.me\/59890000000\?text=/)
+   assert.match(html,locale==='es'?/Quiero acceso anticipado/:/I want early access/)
+   assert.doesNotMatch(html,/<form|<input[^>]+type="email"/)
+   console.log('EARLY ACCESS WHATSAPP PASS',locale,path,'synthetic link not opened')
+  }
+ }
+}, '0', '1', 'whatsapp')

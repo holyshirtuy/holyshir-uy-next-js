@@ -8,9 +8,10 @@ import { navigation } from '@/lib/site-language'
 import { LanguageSwitcher, ThemeSwitcher, useSitePreferences } from './site-preferences'
 import { Button } from './ui/button'
 
-function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
-  const { t } = useSitePreferences()
+function NavigationLinks({ onNavigate, prelaunch = false }: { onNavigate?: () => void; prelaunch?: boolean }) {
+  const { t, locale } = useSitePreferences()
   const path = usePathname()
+  if (prelaunch) return <><Link href="/" aria-current={path === '/' ? 'page' : undefined} onClick={onNavigate}>{t('home')}</Link><Link href="/acceso-anticipado" aria-current={path === '/acceso-anticipado' ? 'page' : undefined} onClick={onNavigate}>{locale === 'es' ? 'Acceso anticipado' : 'Early access'}</Link></>
   const storefront = path === '/catalogo' || path.startsWith('/producto/')
   return navigation.map(({ id, href }) => <Link key={id}
     href={href}
@@ -19,7 +20,7 @@ function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
     onClick={onNavigate}>{t(id)}</Link>)
 }
 
-function MobileNavigation() {
+function MobileNavigation({ prelaunch }: { prelaunch: boolean }) {
   const { t } = useSitePreferences()
   const [open, setOpen] = useState(false)
   const id = useId()
@@ -41,27 +42,27 @@ function MobileNavigation() {
       <Icon aria-hidden="true" />
     </Button>
     <nav className="mobile-menu editorial-container" id={id} hidden={!open} aria-label={t('nav')}>
-      <NavigationLinks onNavigate={closeMenu} />
+      <NavigationLinks onNavigate={closeMenu} prelaunch={prelaunch} />
     </nav>
   </div>
 }
 
-export function SiteHeader() {
+export function SiteHeader({ prelaunch = false }: { prelaunch?: boolean }) {
   const { t } = useSitePreferences()
   return <header className="site-header" id="inicio">
     <div className="site-banner font-mono"><span lang="en">INDEPENDENT STREETWEAR / NO RESTOCKS</span><Link href="/arrepentimiento" className="consumer-header-link" lang="es" prefetch={false}>Botón de arrepentimiento</Link></div>
     <div className="header-inner editorial-container">
-      <MobileNavigation />
+      <MobileNavigation prelaunch={prelaunch} />
       <Link className="brand-link" href="/" aria-label={`Holy Shirt — ${t('home')}`}>
         <span className="brand-wordmark" aria-hidden="true" />
       </Link>
-      <nav className="site-nav" aria-label={t('nav')}><NavigationLinks /></nav>
+      <nav className="site-nav" aria-label={t('nav')}><NavigationLinks prelaunch={prelaunch} /></nav>
       <div className="header-language"><LanguageSwitcher /></div>
     </div>
   </header>
 }
 
-export function SiteFooter() {
+export function SiteFooter({ prelaunch = false }: { prelaunch?: boolean }) {
   const { t, locale } = useSitePreferences()
   const pathname = usePathname()
   return <footer className="site-footer">
@@ -71,10 +72,10 @@ export function SiteFooter() {
           <Link className="footer-brand font-display" href="/" aria-label={`Holy Shirt — ${t('home')}`}>HOLY SHIRT</Link>
           <p className="footer-slogan font-mono" lang="en">THE PIECE YOU DIDN’T KNOW YOU NEEDED.</p>
         </div>
-        <nav aria-label={t('nav')}><NavigationLinks /><Link href="/archivo" aria-current={pathname === '/archivo' ? 'page' : undefined}>{locale === 'es' ? 'Archivo' : 'Archive'}</Link></nav>
+        <nav aria-label={t('nav')}><NavigationLinks prelaunch={prelaunch} />{!prelaunch && <Link href="/archivo" aria-current={pathname === '/archivo' ? 'page' : undefined}>{locale === 'es' ? 'Archivo' : 'Archive'}</Link>}</nav>
       </div>
       <nav className="consumer-footer-links" aria-label={locale === "es" ? "Información de compra" : "Purchase information"}>
-        <Link href="/condiciones-de-compra" prefetch={false}>{locale === "es" ? "Condiciones de compra" : "Purchase terms"}</Link>
+        {!prelaunch && <Link href="/condiciones-de-compra" prefetch={false}>{locale === "es" ? "Condiciones de compra" : "Purchase terms"}</Link>}
         <Link href="/arrepentimiento" lang="es" prefetch={false}>Botón de arrepentimiento</Link>
       </nav>
       <div className="footer-meta">

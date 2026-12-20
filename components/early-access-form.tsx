@@ -34,12 +34,18 @@ const copy = {
   },
 } as const
 
-export function EarlyAccessForm({ variant }: { variant: 'full' | 'compact' }) {
+export function EarlyAccessForm({ variant, whatsapp = null }: { variant: 'full' | 'compact'; whatsapp?: Record<'es' | 'en', string> | null }) {
   const { locale, t } = useSitePreferences()
   const text = copy[locale]
   const id = useId()
   const full = variant === 'full'
   const cta = cn(buttonVariants({ size: 'site-control' }), 'campaign-cta')
+
+  if (whatsapp) return <div className={cn('early-form', full && 'early-form-full')}>
+    <p className="early-notice">{locale === 'es' ? 'Al enviar el mensaje, solicitás recibir avisos sobre DROP 001 por WhatsApp. Usaremos tu número y mensaje solo para estos avisos. Podés pedir la baja por el mismo chat.' : 'By sending the message, you request DROP 001 announcements via WhatsApp. We will use your number and message only for these updates. You can unsubscribe in the same chat.'}</p>
+    <a className={cta + ' early-whatsapp-cta'} href={whatsapp[locale]} rel="noreferrer">{locale === 'es' ? 'Quiero acceso anticipado' : 'I want early access'}<ArrowUpRight aria-hidden="true" data-icon="inline-end" /></a>
+    <p className="early-notice">{text.notice} {locale === 'es' ? 'El botón abre WhatsApp; tenés que enviar el mensaje para solicitar el registro. La web no guarda tus datos.' : 'The button opens WhatsApp; send the message to request registration. The website does not store your data.'}</p>
+  </div>
 
   const emailField = <div className="early-field">
     <label htmlFor={`${id}-email`} className={full ? undefined : 'sr-only'}>{text.email}</label>
@@ -85,10 +91,11 @@ export function EarlyAccessTeaser() {
   </section>
 }
 
-export function EarlyAccessPage({ photo }: { photo?: StaticImageData }) {
+export function EarlyAccessPage({ photo, prelaunch = false, whatsapp = null }: { photo?: StaticImageData; prelaunch?: boolean; whatsapp?: Record<'es' | 'en', string> | null }) {
   const { locale } = useSitePreferences()
-  return <main className="early-page">
+  return <main className={cn("early-page", prelaunch && "early-page-prelaunch")}>
     <div className="early-photo">
+      {prelaunch && <div className="early-prelaunch-brand"><span className="early-brand-mark" role="img" aria-label="Holy Shirt" /><p lang="en">THE PIECE YOU DIDN’T KNOW YOU NEEDED.</p></div>}
       {photo && <CampaignPhoto photo={{ src: photo, alt: copy[locale].photoAlt }} sizes="(min-width: 64rem) 48vw, 100vw" priority />}
     </div>
     <section className="early-page-content" aria-labelledby="early-page-title">
@@ -97,7 +104,7 @@ export function EarlyAccessPage({ photo }: { photo?: StaticImageData }) {
         <h1 id="early-page-title" lang="en">BE THERE<br />FIRST.</h1>
         <p>{copy[locale].intro}</p>
       </div>
-      <EarlyAccessForm variant="full" />
+      <EarlyAccessForm variant="full" whatsapp={whatsapp} />
     </section>
   </main>
 }

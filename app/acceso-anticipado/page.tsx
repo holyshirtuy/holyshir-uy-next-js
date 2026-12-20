@@ -1,15 +1,18 @@
+import { prelaunchMode, prelaunchWhatsApp } from '@/lib/prelaunch'
 import type { Metadata } from 'next'
 import { EarlyAccessPage } from '@/components/early-access-form'
 
+export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   title: 'Acceso anticipado / Early Access — Holy Shirt',
-  description: 'Novedades de los próximos drops de Holy Shirt. El registro aún no está habilitado.',
+  description: 'Novedades de los próximos drops de Holy Shirt. Conocé cómo recibir avisos de lanzamiento.',
 }
 
 export default async function Page() {
-  const photo = process.env.NODE_ENV === 'development'
+  const prelaunch = prelaunchMode(process.env)
+  const photo = !prelaunch && process.env.NODE_ENV === 'development'
     ? (await import('@/components/campaign-media/interior.jpg')).default
     : undefined
 
-  return <EarlyAccessPage photo={photo} />
+  return <EarlyAccessPage photo={photo} prelaunch={prelaunch} whatsapp={prelaunchWhatsApp(process.env)} />
 }

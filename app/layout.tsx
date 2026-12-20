@@ -1,3 +1,4 @@
+import { prelaunchMode } from '@/lib/prelaunch'
 import { Analytics } from '@vercel/analytics/next'
 import localFont from 'next/font/local'
 import { cookies } from 'next/headers'
@@ -44,6 +45,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { colorScheme: 'light dark' }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const prelaunch = prelaunchMode(process.env)
   const preferences = await cookies()
   const locale = preferences.get(localeCookie)?.value === 'en' ? 'en' : 'es'
   const savedTheme = preferences.get(themeCookie)?.value
@@ -53,11 +55,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang={localeTags[locale]} data-theme={theme} className={`${inter.variable} ${mono.variable} ${heading.variable} bg-background`}>
       <body className="holy-shirt-site font-sans antialiased">
         <SitePreferences initialLocale={locale} initialTheme={theme}>
-          <SiteHeader />
+          <SiteHeader prelaunch={prelaunch} />
           {children}
-          <SiteFooter />
+          <SiteFooter prelaunch={prelaunch} />
         </SitePreferences>
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        {!prelaunch && process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
   )

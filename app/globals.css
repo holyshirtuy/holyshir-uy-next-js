@@ -679,3 +679,24 @@ body:has(.store-page) .site-nav [data-active='true'] { text-decoration: underlin
 @media (max-width: 35rem) {
  .site-banner { flex-direction: column; gap: .25rem; padding-block: .4rem; }
 }
+
+/* Prelaunch editorial campaign: no placeholder product images or sales content. */
+.prelaunch-hero { display: grid; align-items: center; gap: 2.5rem; padding-block: clamp(3rem, 8vw, 7rem); min-height: min(68svh, 50rem); }
+.prelaunch-editorial h1 { font-family: var(--font-display); font-size: clamp(3.5rem, 12vw, 10rem); line-height: .9; letter-spacing: -.06em; margin-block: 1.4rem; }
+.prelaunch-slogan { max-width: 24ch; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.15rem, 2.4vw, 2rem); line-height: 1.2; }
+.prelaunch-edition { color: var(--muted-foreground); font-size: .8rem; margin-block: 1.4rem .65rem; }
+.prelaunch-signup { border-top: 1px solid var(--foreground); padding-top: 1.6rem; }
+.prelaunch-signup h2 { font-size: clamp(2rem, 4.5vw, 3.75rem); letter-spacing: -.045em; line-height: 1; }
+.prelaunch-signup > p { margin-block: .9rem 1.4rem; max-width: 35ch; }
+.prelaunch-signup .campaign-cta { min-height: 3.25rem; }
+.early-page-prelaunch .early-photo { display: grid; place-items: center; background: var(--carbon); color: var(--cream); min-height: 15rem; }
+.early-prelaunch-brand { display: grid; justify-items: center; text-align: center; gap: 1.75rem; padding: 2rem; }
+.early-brand-mark { display: block; width: min(15rem, 56vw); height: 8rem; background: currentColor; mask: url('/hs-mark-dark.svg') center / contain no-repeat; }
+.early-prelaunch-brand p { max-width: 30ch; font-family: var(--font-mono); font-size: .85rem; }
+body:has(.prelaunch-home) .header-language { display: block; grid-column: 3; grid-row: 1; justify-self: end; }
+@media (min-width: 48rem) {
+ .prelaunch-hero { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5.5rem); }
+ .prelaunch-editorial h1 { font-size: clamp(3.5rem, 9.5vw, 10rem); }
+ .prelaunch-signup { border-top: 0; border-left: 1px solid var(--foreground); padding: 1.5rem 0 1.5rem clamp(1.5rem, 4vw, 4rem); }
+}
+.early-whatsapp-cta { min-height: 3.625rem; margin-top: 1.25rem; width: 100%; align-items: center; }

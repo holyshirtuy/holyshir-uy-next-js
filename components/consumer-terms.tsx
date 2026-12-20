@@ -6,13 +6,13 @@ import { useSitePreferences } from './site-preferences'
 
 const terms = {
  es: [
-  ['Precio y disponibilidad', 'DROP 001: $1.290 UYU por prenda. Edición limitada de 15 piezas, sin reposición. Confirmamos disponibilidad por talle y el importe total antes del pago.'],
+  ['Precio y disponibilidad', 'DROP 001: $1.290 UYU por prenda, precio final. Edición limitada de 15 piezas, sin reposición. Confirmamos disponibilidad por talle y el importe total antes del pago.'],
   ['Reserva y pago', 'La reserva confirmada tiene una duración de 24 horas. Acordamos el vencimiento por WhatsApp. Aceptamos transferencia bancaria o un link de Mercado Pago. La venta se confirma al verificar el pago.'],
   ['Envíos y retiros', 'Retiro gratuito coordinado en Montevideo. Envíos dentro de Montevideo a cargo del comprador: informamos el costo según la zona y acordamos la entrega antes del pago.'],
   ['Cambios y problemas con tu pedido', 'Contactanos con la referencia del pedido. La disponibilidad limitada no afecta tus derechos legales, incluidas las garantías y el retracto que correspondan.'],
  ],
  en: [
-  ['Price and availability', 'DROP 001: UYU 1,290 per piece. Limited edition of 15 pieces, no restock. We confirm size availability and the total amount before payment.'],
+  ['Price and availability', 'DROP 001: UYU 1,290 per piece, final price. Limited edition of 15 pieces, no restock. We confirm size availability and the total amount before payment.'],
   ['Reservation and payment', 'Confirmed reservations last 24 hours. We agree the expiry via WhatsApp. We accept bank transfers or a Mercado Pago payment link. A sale is confirmed when payment is verified.'],
   ['Shipping and collection', 'Free arranged pickup in Montevideo. Shipping within Montevideo is paid by the buyer: we disclose the cost by area and agree delivery before payment.'],
   ['Exchanges and order issues', 'Contact us with your order reference. Limited availability does not affect your statutory rights, including applicable warranties and withdrawal.'],

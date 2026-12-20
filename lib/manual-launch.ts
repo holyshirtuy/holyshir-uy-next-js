@@ -12,6 +12,7 @@ type Environment = Readonly<Record<string, string | undefined>>
 export const approvedManualPhotos: readonly string[] = []
 
 export function manualLaunchConfig(env: Environment, approvedPhotos: readonly string[] = approvedManualPhotos): ManualLaunch | null {
+ if (env.HS_PRELAUNCH_MODE === '1') return null
  if (env.HS_CATALOG_RPC_ENABLED === '1') return null
  if (env.HS_MANUAL_LAUNCH_MODE === 'preview' && env.VERCEL !== '1') return { mode: 'preview', photos: [], whatsapp: null }
  if (env.HS_MANUAL_LAUNCH_MODE !== 'consultation') return null

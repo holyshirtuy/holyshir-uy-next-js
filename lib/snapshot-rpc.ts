@@ -21,6 +21,7 @@ function anonHeaders(key: string | undefined): Record<string, string> | null {
 }
 
 export function stagingCatalogReader(env: Environment, request: typeof fetch = fetch): SnapshotReader | null {
+ if (env.HS_PRELAUNCH_MODE === '1') return null
  if (env.HS_MANUAL_LAUNCH_MODE && env.HS_MANUAL_LAUNCH_MODE !== 'off') return null
  if (env.HS_CATALOG_RPC_ENABLED !== '1' || ![STAGING_ORIGIN, `${STAGING_ORIGIN}/`].includes(env.NEXT_PUBLIC_SUPABASE_URL ?? '') || env.NODE_TLS_REJECT_UNAUTHORIZED === '0') return null
  const credentials = anonHeaders(env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
