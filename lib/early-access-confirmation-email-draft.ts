@@ -22,14 +22,15 @@ const copy = {
   notice: 'Confirming your email does not reserve a garment or guarantee availability.',
  },
 } as const
-export function draftConfirmationEmail(locale: ConfirmationLocale, token: string) {
+export function draftConfirmationEmail(locale: ConfirmationLocale, token: string, origin = ORIGIN) {
+ if (origin !== ORIGIN && !/^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(origin)) throw Error('Invalid link origin')
  if (locale !== 'es' && locale !== 'en') throw Error('Invalid locale')
  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token) ||
   Buffer.from(token,'base64url').toString('base64url') !== token) throw Error('Invalid confirmation token')
  // Token in fragment; future page must use explicit POST, no GET activation,
  // no third-party scripts on landing page, no-referrer, no-store, scrub fragment.
  // Disable provider click tracking and verify this link survives actual delivery.
- const url = ORIGIN + '/acceso-anticipado/confirmar#t=' + token
+ const url = origin + '/acceso-anticipado/confirmar#t=' + token
  const c = copy[locale]
  const text = ['HOLY SHIRT',c.heading,c.description,url,c.expiry,c.unrequested,c.notice].join('\n\n')
  // All inserted text is fixed local copy; URL consists of fixed origin and a

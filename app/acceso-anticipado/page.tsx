@@ -1,6 +1,7 @@
 import { earlyAccessPublic } from '@/lib/early-access'
 import { prelaunchMode, prelaunchWhatsApp } from '@/lib/prelaunch'
 import type { Metadata } from 'next'
+import { earlyAccessV3SignupPreview } from '@/lib/early-access-v3-preview'
 import { EarlyAccessPage } from '@/components/early-access-form'
 
 export const dynamic = 'force-dynamic'
@@ -15,5 +16,5 @@ export default async function Page() {
     ? (await import('@/components/campaign-media/interior.jpg')).default
     : undefined
 
-  return <EarlyAccessPage photo={photo} prelaunch={prelaunch} whatsapp={prelaunchWhatsApp(process.env)} emailAccess={earlyAccessPublic(process.env)} />
+  return <EarlyAccessPage photo={photo} prelaunch={prelaunch} whatsapp={prelaunchWhatsApp(process.env)} emailAccess={earlyAccessPublic(process.env)} previewSiteKey={earlyAccessV3SignupPreview()?.siteKey} />
 }

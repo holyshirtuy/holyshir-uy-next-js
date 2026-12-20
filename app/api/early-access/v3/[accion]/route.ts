@@ -1,36 +1,60 @@
-import { earlyAccessV3Preview, earlyAccessV3Purpose } from '@/lib/early-access-v3-preview'
+import { earlyAccessV3Preview, earlyAccessV3Purpose, earlyAccessV3SignupPreview } from '@/lib/early-access-v3-preview'
 import { Pool } from 'pg'
-import { createV3Handler, postgresSubscriberRepository } from '@/lib/early-access-v3'
+import { brevoConfirmationMailer, createV3Handler, createV3Service, parseV3, postgresPreviewSubscriberRepository, postgresSubscriberRepository } from '@/lib/early-access-v3'
+import { createTurnstileVerifier } from '@/lib/early-access-turnstile-draft'
 
 export const runtime = 'nodejs'
 
+const stagingRef = 'pvjxpuasinftvhscxtrl'
+const previewRole = 'hs_early_access_v3_preview'
+const verifyTurnstile = createTurnstileVerifier()
 let pool: Pool | undefined
 
 function stagingPool() {
  const host = process.env.HS_EARLY_ACCESS_V3_STAGING_DB_HOST
  const user = process.env.HS_EARLY_ACCESS_V3_STAGING_DB_USER
  const password = process.env.HS_EARLY_ACCESS_V3_STAGING_DB_PASSWORD
- if (host !== 'db.pvjxpuasinftvhscxtrl.supabase.co' ||
-     user !== 'hs_early_access_v3_preview' || !password) return null
+ const direct = host === 'db.' + stagingRef + '.supabase.co' && user === previewRole
+ const pooled = !!host && /^aws-[0-9]+-sa-east-1\.pooler\.supabase\.com$/.test(host) && user === previewRole + '.' + stagingRef
+ if ((!direct && !pooled) || !password) return null
  return pool ??= new Pool({
-  host, user, password, database: 'postgres',
+  host, user, password, database: 'postgres', port: 5432,
   ssl: { rejectUnauthorized: true },
-  connectionTimeoutMillis: 2500, statement_timeout: 3000,
+  connectionTimeoutMillis: 2500, statement_timeout: 3000, query_timeout: 4000,
   max: 2, idleTimeoutMillis: 5000,
  })
 }
 
+function closed(status: 404 | 503) {
+ return new Response(null, { status, headers: { 'Cache-Control': 'no-store' } })
+}
+
 export async function POST(request: Request, { params }: { params: Promise<{ accion: string }> }) {
  const preview = earlyAccessV3Preview()
- const purpose = earlyAccessV3Purpose((await params).accion)
- if (!preview || !purpose) return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } })
-
+ const { accion } = await params
+ const purpose = earlyAccessV3Purpose(accion)
+ if (!preview || (!purpose && accion !== 'registro')) return closed(404)
  const database = stagingPool()
- if (!database) return new Response(null, { status: 503, headers: { 'Cache-Control': 'no-store' } })
+ if (!database) return closed(503)
  const repository = postgresSubscriberRepository(database)
- const handler = createV3Handler({
-  async register() { return false },
-  consume: repository.consume,
- }, preview.origin)
- return handler(request, purpose)
+
+ if (purpose) {
+  const handler = createV3Handler({ async register() { return false }, consume: repository.consume }, preview.origin)
+  return handler(request, purpose)
+ }
+
+ const secret = process.env.HS_EARLY_ACCESS_V3_TURNSTILE_SECRET
+ const key = process.env.HS_EARLY_ACCESS_V3_BREVO_KEY
+ const testEmail = process.env.HS_EARLY_ACCESS_V3_TEST_EMAIL
+ const allowlisted = parseV3({
+  email: testEmail, locale: 'es', consent: true, consentVersion: 'holy-shirt-news-email-v3',
+ })
+ if (!earlyAccessV3SignupPreview() || !secret || !key || !allowlisted) return closed(503)
+ const service = createV3Service(
+  postgresPreviewSubscriberRepository(database, allowlisted.email),
+  brevoConfirmationMailer(key, fetch, preview.origin),
+ )
+ const handler = createV3Handler(service, preview.origin,
+  token => verifyTurnstile({ secret, hostname: new URL(preview.origin).hostname }, token))
+ return handler(request, 'register')
 }

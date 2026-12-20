@@ -54,17 +54,37 @@ export function postgresSubscriberRepository(pool: Pick<Pool,'connect'|'query'>)
    // Atomic conditional UPDATE; no row or identifier returned to the caller.
    const q = purpose === 'confirm'
     ? 'update hs_early_access_v3.subscribers set confirmed_at=statement_timestamp() where confirm_digest=$1 and confirmed_at is null and withdrawn_at is null and statement_timestamp()<confirm_expires_at'
-    : 'update hs_early_access_v3.subscribers set withdrawn_at=statement_timestamp() where unsubscribe_digest=$1 and withdrawn_at is null'
+    : 'update hs_early_access_v3.subscribers set withdrawn_at=greatest(statement_timestamp(),confirmed_at) where unsubscribe_digest=$1 and withdrawn_at is null'
    await pool.query(q,[digest])
   },
  }
 }
-export function brevoConfirmationMailer(key: string, transport: typeof fetch = fetch) {
+export function postgresPreviewSubscriberRepository(
+ pool: Pick<Pool, 'connect' | 'query'>,
+ testEmail: string,
+): SubscriberRepository {
+ return {
+  async claim(input) {
+   if (input.email !== testEmail) return false
+   const result = await pool.query<{ claimed: boolean }>(
+    'select hs_early_access_v3.claim_preview($1,$2,$3,$4,$5) as claimed',
+    [input.id, input.email, input.locale, input.confirmDigest, input.unsubscribeDigest],
+   )
+   return result.rows[0]?.claimed === true
+  },
+  async delivery(id, outcome) {
+   await pool.query('select hs_early_access_v3.mark_preview_delivery($1,$2)', [id, outcome])
+  },
+  consume: postgresSubscriberRepository(pool).consume,
+ }
+}
+
+export function brevoConfirmationMailer(key: string, transport: typeof fetch = fetch, origin = 'https://www.holyshirt.uy') {
  if (!key || /[\r\n]/.test(key)) throw Error('Invalid mail configuration')
  return async (signup: Signup, confirm: string, unsubscribe: string): Promise<Delivery> => {
   if (!tokenDigest('unsubscribe',unsubscribe)) return 'uncertain'
-  const mail = draftConfirmationEmail(signup.locale,confirm)
-  const url = 'https://www.holyshirt.uy/acceso-anticipado/baja#t=' + unsubscribe
+  const mail = draftConfirmationEmail(signup.locale,confirm,origin)
+  const url = origin + '/acceso-anticipado/baja#t=' + unsubscribe
   const label = signup.locale === 'es' ? 'Dar de baja mi suscripción' : 'Unsubscribe'
   try {
    const res = await transport('https://api.brevo.com/v3/smtp/email',{
@@ -111,7 +131,11 @@ export function createV3Service(repo: SubscriberRepository, send: ReturnType<typ
 // Next-compatible explicit POST handler for isolated synthetic testing only.
 // No route imports this factory. Never instantiate it with real credentials
 // before policy, permission, Turnstile, tracking and cost gates are approved.
-export function createV3Handler(service: ReturnType<typeof createV3Service>, origin: string) {
+export function createV3Handler(
+ service: ReturnType<typeof createV3Service>,
+ origin: string,
+ verifySignup?: (token: unknown) => Promise<'valid' | 'invalid' | 'unavailable'>,
+) {
  const response = (status: number) => new Response(null,{status,headers:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}})
  return async (request: Request, action:'register'|Purpose) => {
   if(request.method !== 'POST') return response(405)
@@ -120,11 +144,19 @@ export function createV3Handler(service: ReturnType<typeof createV3Service>, ori
   let data='', bytes=0, expired=false
   const timer=setTimeout(()=>{expired=true;void reader.cancel().catch(()=>{})},2000)
   try {
-   for(;;){const r=await reader.read();if(expired)return response(400);if(r.done)break;bytes+=r.value.length;if(bytes>1024){void reader.cancel().catch(()=>{});return response(400)}data+=decoder.decode(r.value,{stream:true})}
+   for(;;){const r=await reader.read();if(expired)return response(400);if(r.done)break;bytes+=r.value.length;if(bytes>(action==='register' ? 3072 : 1024)){void reader.cancel().catch(()=>{});return response(400)}data+=decoder.decode(r.value,{stream:true})}
    data+=decoder.decode()
    let body: unknown
    try {body=JSON.parse(data)} catch {return response(400)}
-   if(action==='register')return response(await service.register(body)?202:400)
+   if (action === 'register') {
+    if (!verifySignup) return response(503)
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return response(400)
+    const { turnstileToken, ...signup } = body as Record<string, unknown>
+    if (!parseV3(signup)) return response(400)
+    const result = await verifySignup(turnstileToken)
+    if (result !== 'valid') return response(result === 'unavailable' ? 503 : 400)
+    return response(await service.register(signup) ? 202 : 400)
+   }
    if(!body||typeof body!=='object'||Object.keys(body).join(',')!=='token')return response(400)
    await service.consume(action,(body as {token:unknown}).token)
    return response(202)
