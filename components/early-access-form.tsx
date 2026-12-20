@@ -3,7 +3,7 @@
 import type { StaticImageData } from 'next/image'
 import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { CampaignPhoto, SectionHeading } from './campaign-sections'
 import { useSitePreferences } from './site-preferences'
 import { buttonVariants } from './ui/button'
@@ -14,9 +14,8 @@ export const earlyAccessHref = '/acceso-anticipado'
 const copy = {
   es: {
     intro: 'Recibí noticias sobre los próximos drops y avisos de acceso anticipado.',
-    email: 'Correo electrónico', emailExample: 'tu@email.com', phone: 'WhatsApp (opcional)',
-    emailConsent: 'Acepto recibir novedades y avisos de lanzamiento por correo.',
-    phoneConsent: 'Quiero recibir también avisos por WhatsApp.',
+    email: 'Correo electrónico', emailExample: 'tu@email.com',
+    emailConsent: 'Acepto recibir por correo avisos del DROP 001.',
     details: 'Ver acceso anticipado',
     notice: 'El registro no reserva una prenda ni garantiza disponibilidad, acceso o compra. Podés cancelar las comunicaciones cuando quieras.',
     privacy: 'La política de privacidad estará disponible antes de abrir el registro.',
@@ -24,9 +23,8 @@ const copy = {
   },
   en: {
     intro: 'Get news about upcoming drops and early-access announcements.',
-    email: 'Email address', emailExample: 'you@email.com', phone: 'WhatsApp (optional)',
-    emailConsent: 'I agree to receive news and launch announcements by email.',
-    phoneConsent: 'I also want to receive announcements by WhatsApp.',
+    email: 'Email address', emailExample: 'you@email.com',
+    emailConsent: 'I agree to receive DROP 001 updates by email.',
     details: 'View early access',
     notice: 'Signing up does not reserve a garment or guarantee availability, access, or purchase. You can unsubscribe at any time.',
     privacy: 'The privacy policy will be available before sign-ups open.',
@@ -34,12 +32,51 @@ const copy = {
   },
 } as const
 
-export function EarlyAccessForm({ variant, whatsapp = null }: { variant: 'full' | 'compact'; whatsapp?: Record<'es' | 'en', string> | null }) {
+export function EarlyAccessForm({ variant, whatsapp = null, emailAccess = null }: { variant: 'full' | 'compact'; whatsapp?: Record<'es' | 'en', string> | null; emailAccess?: { contactHref: string } | null }) {
   const { locale, t } = useSitePreferences()
   const text = copy[locale]
   const id = useId()
   const full = variant === 'full'
   const cta = cn(buttonVariants({ size: 'site-control' }), 'campaign-cta')
+  const [email, setEmail] = useState('')
+  const [consent, setConsent] = useState(false)
+  const [state, setState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
+  const pending = useRef(false)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!emailAccess || !consent || pending.current) return
+    pending.current = true
+    setState('loading')
+    try {
+      const response = await fetch('/api/early-access', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+        body: JSON.stringify({ email, consent, locale }),
+        signal: AbortSignal.timeout(5500),
+      })
+      const result = await response.json()
+      if (!response.ok || result?.status !== 'registered') throw new Error('registration')
+      setState('success')
+      setEmail('')
+      setConsent(false)
+    } catch { setState('error') } finally { pending.current = false }
+  }
+
+  if (emailAccess) return <div className={cn('early-form', full && 'early-form-full')}>
+    <form className="early-email-form" method="post" action="/api/early-access" onSubmit={submit}>
+      <div className="early-field">
+        <label htmlFor={`${id}-email`}>{text.email}</label>
+        <input id={`${id}-email`} type="email" autoComplete="email" maxLength={254} placeholder={text.emailExample} value={email} onChange={event => { setEmail(event.target.value); if (state !== 'loading') setState('idle') }} required disabled={state === 'loading'} />
+      </div>
+      <div className="early-consents"><label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} required disabled={state === 'loading'} />{text.emailConsent}</label></div>
+      <p className="early-privacy-copy">{locale === 'es' ? 'HOLY SHIRT guardará tu correo y el consentimiento para avisos de este drop. Podés solicitar acceso, corrección, baja o eliminación por ' : 'HOLY SHIRT will store your email and consent for updates on this drop. You can request access, correction, withdrawal or deletion via '}<a href={emailAccess.contactHref} rel="noreferrer">WhatsApp</a>.</p>
+      <button type="submit" className={cta} disabled={!consent || state === 'loading'}>{state === 'loading' ? (locale === 'es' ? 'Registrando…' : 'Registering…') : t('signUp')}<ArrowUpRight aria-hidden="true" data-icon="inline-end" /></button>
+      {state === 'success' && <p className="early-result" role="status">{locale === 'es' ? '¡Listo! Tu solicitud quedó registrada. No implica reserva ni compra.' : 'Done! Your request has been registered. It does not reserve or purchase a piece.'}</p>}
+      {state === 'error' && <p className="early-result early-result-error" role="alert">{locale === 'es' ? 'No pudimos confirmar el registro. Probá nuevamente en unos minutos.' : 'We could not confirm registration. Please try again in a few minutes.'}</p>}
+    </form>
+    <p className="early-notice">{text.notice}</p>
+  </div>
+
 
   if (whatsapp) return <div className={cn('early-form', full && 'early-form-full')}>
     <p className="early-notice">{locale === 'es' ? 'Al enviar el mensaje, solicitás recibir avisos sobre DROP 001 por WhatsApp. Usaremos tu número y mensaje solo para estos avisos. Podés pedir la baja por el mismo chat.' : 'By sending the message, you request DROP 001 announcements via WhatsApp. We will use your number and message only for these updates. You can unsubscribe in the same chat.'}</p>
@@ -57,13 +94,8 @@ export function EarlyAccessForm({ variant, whatsapp = null }: { variant: 'full' 
       <legend className="sr-only">{t('signUp')}</legend>
       <div className="early-controls">
         {emailField}
-        <div className="early-field">
-          <label htmlFor={`${id}-phone`}>{text.phone}</label>
-          <input id={`${id}-phone`} type="tel" placeholder="+598 9X XXX XXX" disabled />
-        </div>
         <div className="early-consents">
           <label><input type="checkbox" required disabled />{text.emailConsent}</label>
-          <label><input type="checkbox" disabled />{text.phoneConsent}</label>
         </div>
         <button type="button" className={cta} disabled>{t('signUp')}<ArrowUpRight aria-hidden="true" data-icon="inline-end" /></button>
       </div>
@@ -91,7 +123,7 @@ export function EarlyAccessTeaser() {
   </section>
 }
 
-export function EarlyAccessPage({ photo, prelaunch = false, whatsapp = null }: { photo?: StaticImageData; prelaunch?: boolean; whatsapp?: Record<'es' | 'en', string> | null }) {
+export function EarlyAccessPage({ photo, prelaunch = false, whatsapp = null, emailAccess = null }: { photo?: StaticImageData; prelaunch?: boolean; whatsapp?: Record<'es' | 'en', string> | null; emailAccess?: { contactHref: string } | null }) {
   const { locale } = useSitePreferences()
   return <main className={cn("early-page", prelaunch && "early-page-prelaunch")}>
     <div className="early-photo">
@@ -104,7 +136,7 @@ export function EarlyAccessPage({ photo, prelaunch = false, whatsapp = null }: {
         <h1 id="early-page-title" lang="en">BE THERE<br />FIRST.</h1>
         <p>{copy[locale].intro}</p>
       </div>
-      <EarlyAccessForm variant="full" whatsapp={whatsapp} />
+      <EarlyAccessForm variant="full" whatsapp={whatsapp} emailAccess={emailAccess} />
     </section>
   </main>
 }

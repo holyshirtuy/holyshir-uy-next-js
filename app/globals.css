@@ -700,3 +700,11 @@ body:has(.prelaunch-home) .header-language { display: block; grid-column: 3; gri
  .prelaunch-signup { border-top: 0; border-left: 1px solid var(--foreground); padding: 1.5rem 0 1.5rem clamp(1.5rem, 4vw, 4rem); }
 }
 .early-whatsapp-cta { min-height: 3.625rem; margin-top: 1.25rem; width: 100%; align-items: center; }
+.early-email-form { display: grid; gap: 1rem; }
+.early-email-form .early-consents input:checked { background: var(--foreground); box-shadow: inset 0 0 0 3px var(--background); }
+.early-email-form .early-consents input { cursor: pointer; }
+.early-email-form .early-privacy-copy { color: var(--muted-foreground); font-size: .875rem; }
+.early-privacy-copy a { text-decoration: underline; text-underline-offset: 3px; }
+.early-email-form .campaign-cta { width: 100%; min-height: 3.625rem; margin-top: 0; }
+.early-result { color: var(--success); font-weight: 600; font-size: .875rem; }
+.early-result-error { color: var(--error); }

@@ -3,7 +3,7 @@
 import { useSitePreferences } from './site-preferences'
 import { EarlyAccessForm } from './early-access-form'
 
-export function PrelaunchHome({ whatsapp = null }: { whatsapp?: Record<'es' | 'en', string> | null }) {
+export function PrelaunchHome({ whatsapp = null, emailAccess = null }: { whatsapp?: Record<'es' | 'en', string> | null; emailAccess?: { contactHref: string } | null }) {
  const { locale } = useSitePreferences()
  const es = locale === 'es'
  return <main className="prelaunch-home">
@@ -18,7 +18,7 @@ export function PrelaunchHome({ whatsapp = null }: { whatsapp?: Record<'es' | 'e
    <div className="prelaunch-signup" id="acceso-anticipado">
     <h2 lang="en">BE THERE FIRST.</h2>
     <p>{es ? 'Recibí novedades del lanzamiento y acceso anticipado.' : 'Get launch updates and early-access announcements.'}</p>
-    <EarlyAccessForm variant="compact" whatsapp={whatsapp} />
+    <EarlyAccessForm variant="compact" whatsapp={whatsapp} emailAccess={emailAccess} />
    </div>
   </section>
  </main>

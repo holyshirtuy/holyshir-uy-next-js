@@ -32,11 +32,14 @@ jobs:
               ./node_modules/.bin/next typegen
               ./node_modules/.bin/tsc --noEmit
               node --test lib/*.test.mjs
+              bash scripts/check-early-access-db.sh
               ./node_modules/.bin/next build --webpack
               node scripts/check-manual-preview.mjs
+              node scripts/check-early-access-http.mjs
               node scripts/capture-manual-preview.mjs
               node scripts/capture-manual-preview.mjs --prelaunch
               node scripts/capture-manual-preview.mjs --prelaunch-whatsapp
+              node scripts/capture-manual-preview.mjs --prelaunch-email
               node scripts/check-manual-consultation.mjs
             "
           ' -- "$(id -un)" "$HOME" "$PATH"

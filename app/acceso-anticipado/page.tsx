@@ -1,3 +1,4 @@
+import { earlyAccessPublic } from '@/lib/early-access'
 import { prelaunchMode, prelaunchWhatsApp } from '@/lib/prelaunch'
 import type { Metadata } from 'next'
 import { EarlyAccessPage } from '@/components/early-access-form'
@@ -14,5 +15,5 @@ export default async function Page() {
     ? (await import('@/components/campaign-media/interior.jpg')).default
     : undefined
 
-  return <EarlyAccessPage photo={photo} prelaunch={prelaunch} whatsapp={prelaunchWhatsApp(process.env)} />
+  return <EarlyAccessPage photo={photo} prelaunch={prelaunch} whatsapp={prelaunchWhatsApp(process.env)} emailAccess={earlyAccessPublic(process.env)} />
 }
