@@ -34,5 +34,13 @@ jobs:
               node --test lib/*.test.mjs
               ./node_modules/.bin/next build --webpack
               node scripts/check-manual-preview.mjs
+              node scripts/capture-manual-preview.mjs
             "
           ' -- "$(id -un)" "$HOME" "$PATH"
+      - name: Evidencia visual sin fotos ni contactos reales
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hs-preview-manual
+          path: visual-evidence/
+          if-no-files-found: error
+          retention-days: 3
