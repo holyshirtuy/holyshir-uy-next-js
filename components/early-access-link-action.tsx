@@ -26,6 +26,8 @@ export function EarlyAccessLinkAction({ action }: { action: 'confirmar' | 'baja'
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ token: token.current }),
     cache: 'no-store',
+    mode: 'same-origin',
+    referrerPolicy: 'strict-origin',
     redirect: 'error',
     signal: AbortSignal.timeout(8000),
    })

@@ -139,7 +139,11 @@ export function createV3Handler(
  const response = (status: number) => new Response(null,{status,headers:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}})
  return async (request: Request, action:'register'|Purpose) => {
   if(request.method !== 'POST') return response(405)
-  if(request.headers.get('origin')!==origin || request.headers.get('content-type')!=='application/json' || !request.body) return response(400)
+  if (request.headers.get('origin') !== origin) {
+   console.warn('Early Access V3 rejected the request origin', {action})
+   return response(400)
+  }
+  if(request.headers.get('content-type')!=='application/json' || !request.body) return response(400)
   const reader=request.body.getReader(), decoder=new TextDecoder('utf-8',{fatal:true})
   let data='', bytes=0, expired=false
   const timer=setTimeout(()=>{expired=true;void reader.cancel().catch(()=>{})},2000)
@@ -160,6 +164,11 @@ export function createV3Handler(
    if(!body||typeof body!=='object'||Object.keys(body).join(',')!=='token')return response(400)
    await service.consume(action,(body as {token:unknown}).token)
    return response(202)
-  } catch {return response(503)} finally {clearTimeout(timer);reader.releaseLock()}
+  } catch (error) {
+   const code = error instanceof Error && 'code' in error ? error.code : null
+   const knownCode = typeof code === 'string' && /^(?:[0-9A-Z]{5}|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ENETUNREACH|ECONNREFUSED|ECONNRESET|CERT_HAS_EXPIRED|ERR_TLS_CERT_ALTNAME_INVALID|UNABLE_TO_VERIFY_LEAF_SIGNATURE|SELF_SIGNED_CERT_IN_CHAIN)$/.test(code)
+   console.warn('Early Access V3 request failed', {action, code: knownCode ? code : 'unclassified'})
+   return response(503)
+  } finally {clearTimeout(timer);reader.releaseLock()}
  }
 }
