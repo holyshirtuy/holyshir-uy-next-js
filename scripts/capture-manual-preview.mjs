@@ -1,21 +1,29 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
-const site = 'http://127.0.0.1:3091'
-const debug = 'http://127.0.0.1:9222'
+const synthetic = process.argv.includes('--synthetic-consultation')
+const port = synthetic ? '3092' : '3091'
+const debugPort = synthetic ? '9223' : '9222'
+const site = 'http://127.0.0.1:' + port
+const debug = 'http://127.0.0.1:' + debugPort
+if (synthetic) {
+ assert.equal(process.env.CI, 'true')
+ assert.deepEqual(await readdir('/sys/class/net'), ['lo'], 'Synthetic consultation requires only loopback')
+ assert.ok(!process.env.VERCEL)
+}
 const profile = await mkdtemp(join(tmpdir(), 'hs-preview-'))
 const output = 'visual-evidence'
 await mkdir(output, { recursive: true })
-const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '3091'], {
- env: { PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', HS_MANUAL_LAUNCH_MODE: 'preview', HS_CATALOG_RPC_ENABLED: '0' },
+const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', port], {
+ env: { PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', HS_MANUAL_LAUNCH_MODE: synthetic ? 'consultation' : 'preview', HS_CATALOG_RPC_ENABLED: '0', ...(synthetic ? { HS_MANUAL_WHATSAPP_NUMBER: '+59890000000' } : {}) },
  stdio: 'inherit',
 })
-const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-background-networking', '--disable-extensions', '--no-first-run', '--no-default-browser-check', '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=9222', '--user-data-dir=' + profile, 'about:blank'], { stdio: ['ignore', 'ignore', 'inherit'] })
+const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-background-networking', '--disable-extensions', '--no-first-run', '--no-default-browser-check', '--remote-debugging-address=127.0.0.1', '--remote-debugging-port='+debugPort, '--user-data-dir=' + profile, 'about:blank'], { stdio: ['ignore', 'ignore', 'inherit'] })
 
 async function ready(url) {
  for (let i = 0; i < 80; i++) {
@@ -61,6 +69,60 @@ async function stop(child) {
  if(child.exitCode === null && child.signalCode === null) { child.kill('SIGKILL'); await ending }
 }
 
+async function until(check, description) {
+ for (let i = 0; i < 60; i++) {
+  try { const result = await check(); if (result) return result } catch {}
+  await delay(250)
+ }
+ throw Error(description)
+}
+
+async function checkConsultation(c, version) {
+ const path = '/producto/remera-oversize-drop-001'
+ const records = []
+ for (const variant of [{ locale:'es', width:1440, height:960, theme:'dark', label:'Consultar por WhatsApp' }, { locale:'en', width:390, height:844, theme:'light', label:'Ask on WhatsApp' }]) {
+  await c.cmd('Emulation.setDeviceMetricsOverride', { width:variant.width, height:variant.height, deviceScaleFactor:1, mobile:variant.width<500 })
+  await c.cmd('Network.setCookie', { name:'hs_theme', value:variant.theme, url:site })
+  await c.cmd('Network.setCookie', { name:'hs_locale', value:variant.locale, url:site })
+  c.events.length=0
+  const nav=await c.cmd('Page.navigate',{url:site+path}); assert.ok(!nav.errorText)
+  const disabled=`[...document.querySelectorAll('button')].some(b=>b.disabled&&b.textContent.includes(${JSON.stringify(variant.label)}))&&!document.querySelector('a[href^="https://wa.me/"]')`
+  await until(()=>c.eval(`location.href===${JSON.stringify(site+path)}&&document.readyState==='complete'&&(${disabled})`), 'CTA initially disabled '+variant.locale)
+  await c.eval(`[...document.images].filter(i=>i.src.includes('/drop-001/qa-synthetic-')).forEach(i=>i.loading='eager')`)
+  await until(()=>c.eval(`['a','b'].every(n=>[...document.images].some(i=>i.src.endsWith('/drop-001/qa-synthetic-'+n+'.png')&&i.complete&&i.naturalWidth===32))`), 'Synthetic files decoded '+variant.locale)
+  for(const size of ['S','M','L','XL']) {
+   const selector=`input[type="radio"][value="${size}"]`
+   await until(async()=>{
+    const href=await c.eval(`document.querySelector('a[href^="https://wa.me/"]')?.href??null`)
+    if(href&&await c.eval(`document.querySelector(${JSON.stringify(selector)})?.checked`))return href
+    await c.eval(`document.querySelector(${JSON.stringify(selector)})?.closest('label')?.click()`)
+    return null
+   }, 'Size interaction '+variant.locale+' '+size)
+   const href=await c.eval(`document.querySelector('a[href^="https://wa.me/"]')?.href??null`)
+   const url=new URL(href)
+   const phrase=variant.locale==='es'?'Hola, me interesa DROP 001 en talle '+size+'. ¿Podemos confirmar disponibilidad, reserva y envío?':'Hi, I’m interested in DROP 001 in size '+size+'. Can we confirm availability, reservation and shipping?'
+   assert.equal(url.origin,'https://wa.me'); assert.equal(url.pathname,'/59890000000')
+   assert.deepEqual([...url.searchParams.keys()],['text'])
+   assert.equal(url.searchParams.get('text'),phrase+'\nhttps://holyshirt.uy'+path)
+   records.push({locale:variant.locale,size,linkVerified:true,opened:false})
+   console.log('CONSULTATION PASS',variant.locale,size)
+  }
+  await c.eval(`document.querySelector('a[href="#guia-de-talles"]')?.click()`)
+  await until(()=>c.eval(`document.getElementById('guia-de-talles')?.open===true`),'Size guide interaction '+variant.locale)
+  assert.equal(await c.eval('document.documentElement.scrollWidth<=innerWidth+1'),true)
+  const network=c.events.filter(e=>e.method==='Network.requestWillBeSent').map(e=>new URL(e.params.request.url))
+  assert.equal(network.filter(u=>u.protocol.startsWith('http')&&u.origin!==site).length,0)
+  assert.equal(network.filter(u=>u.origin===site&&u.pathname.startsWith('/api/')).length,0)
+  assert.equal(c.events.filter(e=>e.method==='Runtime.exceptionThrown').length,0)
+ }
+ // Check server gate on a fresh read after one approved test file disappears.
+ await rm('public/drop-001/qa-synthetic-b.png')
+ const html=await (await fetch(site+path,{cache:'no-store'})).text()
+ assert.doesNotMatch(html,/59890000000|href=["']https:\/\/wa\.me\//i)
+ console.log('CONSULTATION BLOCKED WHEN APPROVED FILE MISSING')
+ await writeFile(join(output,'consulta-sintetica.json'),JSON.stringify({browser:version.Browser,synthetic:true,records,missingFileBlocked:true,noExternalRequests:true,noMessagesSent:true},null,2))
+}
+
 let ws
 try {
  await ready(site + '/catalogo')
@@ -72,6 +134,9 @@ try {
  await new Promise((resolve,reject) => { ws.addEventListener('open',resolve,{once:true}); ws.addEventListener('error',reject,{once:true}) })
  const c = new CDP(ws)
  for (const method of ['Page.enable','Runtime.enable','Network.enable']) await c.cmd(method)
+ if (synthetic) {
+  await checkConsultation(c,version)
+ } else {
  const records=[]
  for(const variant of [{ name:'desktop-oscuro', width:1440, height:960, theme:'dark' },{ name:'mobile-claro', width:390, height:844, theme:'light' }]) {
   await c.cmd('Emulation.setDeviceMetricsOverride', { width:variant.width, height:variant.height, deviceScaleFactor:1, mobile:variant.width<500 })
@@ -112,6 +177,7 @@ try {
   }
  }
  await writeFile(join(output,'evidencia.json'),JSON.stringify({browser:version.Browser,records},null,2))
+ }
 } finally {
  ws?.close()
  await Promise.all([stop(chrome),stop(server)])

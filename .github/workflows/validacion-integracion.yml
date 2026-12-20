@@ -35,6 +35,7 @@ jobs:
               ./node_modules/.bin/next build --webpack
               node scripts/check-manual-preview.mjs
               node scripts/capture-manual-preview.mjs
+              node scripts/check-manual-consultation.mjs
             "
           ' -- "$(id -un)" "$HOME" "$PATH"
       - name: Evidencia visual sin fotos ni contactos reales
