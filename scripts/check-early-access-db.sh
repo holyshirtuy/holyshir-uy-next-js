@@ -18,3 +18,4 @@ export PGHOST="$temp/socket" PGPORT=55430
 "$PG_BIN/psql" -X -v ON_ERROR_STOP=1 -d hs_early_access_test -f sql/early-access/postcheck.sql
 "$PG_BIN/psql" -X -v ON_ERROR_STOP=1 -d hs_early_access_test -f sql/early-access/test.sql
 "$PG_BIN/postgres" --version
+node scripts/test-early-access-v3-postgres.mjs "$PG_BIN"

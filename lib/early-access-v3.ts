@@ -1,4 +1,3 @@
-// Candidate only. No production route or environment wiring.
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { draftConfirmationEmail } from './early-access-confirmation-email-draft'
 import type { ConfirmationLocale } from './early-access-confirmation-email-draft'
@@ -82,6 +81,24 @@ export function postgresPreviewSubscriberRepository(
  }
 }
 
+export function postgresProductionSubscriberRepository(pool: Pick<Pool, 'query'>): SubscriberRepository {
+ return {
+  async claim(input) {
+   const result = await pool.query<{ claimed: boolean }>(
+    'select hs_early_access_v3.claim_production($1,$2,$3,$4,$5) as claimed',
+    [input.id, input.email, input.locale, input.confirmDigest, input.unsubscribeDigest],
+   )
+   return result.rows[0]?.claimed === true
+  },
+  async delivery(id, outcome) {
+   await pool.query('select hs_early_access_v3.mark_production_delivery($1,$2)', [id, outcome])
+  },
+  async consume(purpose, digest) {
+   await pool.query('select hs_early_access_v3.consume_production_link($1,$2)', [purpose, digest])
+  },
+ }
+}
+
 export function brevoConfirmationMailer(key: string, transport: typeof fetch = fetch, origin = 'https://www.holyshirt.uy') {
  if (!key || /[\r\n]/.test(key)) throw Error('Invalid mail configuration')
  return async (signup: Signup, confirm: string, unsubscribe: string): Promise<Delivery> => {
@@ -130,7 +147,7 @@ export function createV3Service(repo: SubscriberRepository, send: ReturnType<typ
  }
 }
 
-// Explicit POST handler for the protected Preview.
+// Link scanners can open the landing pages without changing the subscription.
 export function createV3Handler(
  service: V3RequestActions,
  origin: string,

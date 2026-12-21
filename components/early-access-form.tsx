@@ -35,7 +35,7 @@ const copy = {
   },
 } as const
 
-export function EarlyAccessForm({ variant, whatsapp = null, emailAccess = null, previewSiteKey }: { variant: 'full' | 'compact'; whatsapp?: Record<'es' | 'en', string> | null; emailAccess?: { contactHref: string } | null; previewSiteKey?: string }) {
+export function EarlyAccessForm({ variant, whatsapp = null, emailAccess = null, v3SiteKey, privacyHref }: { variant: 'full' | 'compact'; whatsapp?: Record<'es' | 'en', string> | null; emailAccess?: { contactHref: string } | null; v3SiteKey?: string; privacyHref?: string }) {
   const { locale, t } = useSitePreferences()
   const text = copy[locale]
   const id = useId()
@@ -47,22 +47,25 @@ export function EarlyAccessForm({ variant, whatsapp = null, emailAccess = null, 
   const pending = useRef(false)
   const [turnstileToken, setTurnstileToken] = useState('')
   const [generation, setGeneration] = useState(0)
-  const endpoint = previewSiteKey ? '/api/early-access/v3/registro' : '/api/early-access'
+  const endpoint = v3SiteKey ? '/api/early-access/v3/registro' : '/api/early-access'
+  const v3Success = privacyHref
+    ? (locale === 'es' ? 'Recibimos tu solicitud. Si corresponde, revisá tu correo para confirmar la suscripción.' : 'We received your request. Check your email to confirm your subscription, if applicable.')
+    : (locale === 'es' ? 'Recibimos tu solicitud. Si corresponde, revisá el buzón de ensayo.' : 'Request received. Check the test mailbox if applicable.')
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if ((!emailAccess && !previewSiteKey) || !consent || pending.current || (previewSiteKey && !turnstileToken)) return
+    if ((!emailAccess && !v3SiteKey) || !consent || pending.current || (v3SiteKey && !turnstileToken)) return
     pending.current = true
     setState('loading')
     try {
       const response = await fetch(endpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
-        body: JSON.stringify(previewSiteKey
+        body: JSON.stringify(v3SiteKey
           ? { email, consent, consentVersion: EARLY_ACCESS_CONSENT_DRAFT_VERSION, locale, turnstileToken }
           : { email, consent, consentVersion: EARLY_ACCESS_CONSENT_VERSION, locale }),
-        signal: AbortSignal.timeout(previewSiteKey ? 18000 : EARLY_ACCESS_CLIENT_TIMEOUT_MS),
+        signal: AbortSignal.timeout(v3SiteKey ? 18000 : EARLY_ACCESS_CLIENT_TIMEOUT_MS),
       })
-      if (previewSiteKey ? response.status !== 202 : !response.ok || (await response.json())?.status !== 'registered') {
+      if (v3SiteKey ? response.status !== 202 : !response.ok || (await response.json())?.status !== 'registered') {
         throw new Error('registration')
       }
       setState('success')
@@ -70,24 +73,26 @@ export function EarlyAccessForm({ variant, whatsapp = null, emailAccess = null, 
       setConsent(false)
     } catch { setState('error') } finally {
       pending.current = false
-      if (previewSiteKey) {
+      if (v3SiteKey) {
         setTurnstileToken('')
         setGeneration(value => value + 1)
       }
     }
   }
 
-  if (emailAccess || previewSiteKey) return <div className={cn('early-form', full && 'early-form-full')}>
+  if (emailAccess || v3SiteKey) return <div className={cn('early-form', full && 'early-form-full')}>
     <form className="early-email-form" method="post" action={endpoint} onSubmit={submit}>
       <div className="early-field">
         <label htmlFor={`${id}-email`}>{text.email}</label>
         <input id={`${id}-email`} type="email" autoComplete="email" maxLength={254} placeholder={text.emailExample} value={email} onChange={event => { setEmail(event.target.value); if (state !== 'loading') setState('idle') }} required disabled={state === 'loading'} />
       </div>
-      <div className="early-consents"><label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} required disabled={state === 'loading'} />{previewSiteKey ? earlyAccessConsentDraft[locale].checkbox : text.emailConsent}</label></div>
-      {previewSiteKey ? <p className="early-privacy-copy">{locale === 'es' ? 'Vista de prueba. Usá únicamente el buzón de ensayo acordado.' : 'Test preview. Use the agreed test mailbox only.'}</p> : emailAccess && <p className="early-privacy-copy">{locale === 'es' ? 'HOLY SHIRT guardará tu correo y el consentimiento para enviarte notificaciones de drops, promociones e información de la marca. Podés solicitar acceso, corrección, baja o eliminación por ' : 'HOLY SHIRT will store your email and consent to send drop notifications, promotions and brand news. You can request access, correction, withdrawal or deletion via '}<a href={emailAccess.contactHref} rel="noreferrer">WhatsApp</a>.</p>}
-      {previewSiteKey && <EarlyAccessTurnstile siteKey={previewSiteKey} onToken={setTurnstileToken} generation={generation} locale={locale} />}
-      <button type="submit" className={cta} disabled={!consent || state === 'loading' || (!!previewSiteKey && !turnstileToken)}>{state === 'loading' ? (locale === 'es' ? 'Registrando…' : 'Registering…') : t('signUp')}<ArrowUpRight aria-hidden="true" data-icon="inline-end" /></button>
-      {state === 'success' && <p className="early-result" role="status">{previewSiteKey ? (locale === 'es' ? 'Recibimos tu solicitud. Si corresponde, revisá el buzón de ensayo.' : 'Request received. Check the test mailbox if applicable.') : locale === 'es' ? '¡Listo! Tu solicitud quedó registrada. No implica reserva ni compra.' : 'Done! Your request has been registered. It does not reserve or purchase a piece.'}</p>}
+      <div className="early-consents"><label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} required disabled={state === 'loading'} />{v3SiteKey ? earlyAccessConsentDraft[locale].checkbox : text.emailConsent}</label></div>
+      {v3SiteKey && privacyHref && <p className="early-privacy-copy">{locale === 'es' ? 'La suscripción es voluntaria. Podés darte de baja en cualquier momento. ' : 'Signing up is voluntary. You can unsubscribe at any time. '}<Link href={privacyHref}>{locale === 'es' ? 'Política de privacidad' : 'Privacy Policy'}</Link>.</p>}
+      {v3SiteKey && !privacyHref && <p className="early-privacy-copy">{locale === 'es' ? 'Vista de prueba. Usá únicamente el buzón de ensayo acordado.' : 'Test preview. Use the agreed test mailbox only.'}</p>}
+      {!v3SiteKey && emailAccess && <p className="early-privacy-copy">{locale === 'es' ? 'HOLY SHIRT guardará tu correo y el consentimiento para enviarte notificaciones de drops, promociones e información de la marca. Podés solicitar acceso, corrección, baja o eliminación por ' : 'HOLY SHIRT will store your email and consent to send drop notifications, promotions and brand news. You can request access, correction, withdrawal or deletion via '}<a href={emailAccess.contactHref} rel="noreferrer">WhatsApp</a>.</p>}
+      {v3SiteKey && <EarlyAccessTurnstile siteKey={v3SiteKey} onToken={setTurnstileToken} generation={generation} locale={locale} />}
+      <button type="submit" className={cta} disabled={!consent || state === 'loading' || (!!v3SiteKey && !turnstileToken)}>{state === 'loading' ? (locale === 'es' ? 'Registrando…' : 'Registering…') : t('signUp')}<ArrowUpRight aria-hidden="true" data-icon="inline-end" /></button>
+      {state === 'success' && <p className="early-result" role="status">{v3SiteKey ? v3Success : locale === 'es' ? '¡Listo! Tu solicitud quedó registrada. No implica reserva ni compra.' : 'Done! Your request has been registered. It does not reserve or purchase a piece.'}</p>}
       {state === 'error' && <p className="early-result early-result-error" role="alert">{locale === 'es' ? 'No pudimos confirmar el registro. Probá nuevamente en unos minutos.' : 'We could not confirm registration. Please try again in a few minutes.'}</p>}
     </form>
     <p className="early-notice">{text.notice}</p>
@@ -139,7 +144,7 @@ export function EarlyAccessTeaser() {
   </section>
 }
 
-export function EarlyAccessPage({ photo, prelaunch = false, whatsapp = null, emailAccess = null, previewSiteKey }: { photo?: StaticImageData; prelaunch?: boolean; whatsapp?: Record<'es' | 'en', string> | null; emailAccess?: { contactHref: string } | null; previewSiteKey?: string }) {
+export function EarlyAccessPage({ photo, prelaunch = false, whatsapp = null, emailAccess = null, v3SiteKey, privacyHref }: { photo?: StaticImageData; prelaunch?: boolean; whatsapp?: Record<'es' | 'en', string> | null; emailAccess?: { contactHref: string } | null; v3SiteKey?: string; privacyHref?: string }) {
   const { locale } = useSitePreferences()
   return <main className={cn("early-page", prelaunch && "early-page-prelaunch")}>
     <div className="early-photo">
@@ -152,7 +157,7 @@ export function EarlyAccessPage({ photo, prelaunch = false, whatsapp = null, ema
         <h1 id="early-page-title" lang="en">BE THERE<br />FIRST.</h1>
         <p>{copy[locale].intro}</p>
       </div>
-      <EarlyAccessForm variant="full" whatsapp={whatsapp} emailAccess={emailAccess} previewSiteKey={previewSiteKey} />
+      <EarlyAccessForm variant="full" whatsapp={whatsapp} emailAccess={emailAccess} v3SiteKey={v3SiteKey} privacyHref={privacyHref} />
     </section>
   </main>
 }

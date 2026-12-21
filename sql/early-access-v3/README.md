@@ -1,6 +1,6 @@
-# Early Access V3 en Preview
+# Early Access V3
 
-El flujo de registro, correo, confirmación y baja está disponible en código bajo una configuración de Preview. La ruta de alta requiere Turnstile válido, la versión V3 del consentimiento y un único buzón de ensayo configurado. El alta no reserva prendas. El proveedor recibe como máximo un envío por alta nueva, sin reintento automático. Una respuesta HTTP 202 es deliberadamente neutra. El registro público V3 queda cerrado.
+El registro, la confirmación y la baja tienen configuraciones independientes para Preview y producción. El alta requiere Turnstile válido y consentimiento V3 explícito. El proveedor recibe como máximo un envío por intento aceptado, sin reintento automático. Una respuesta HTTP 202 es deliberadamente neutra. La configuración inicial de producción deja cerrado el registro.
 
 ## Preparar un ensayo aislado
 
@@ -13,6 +13,12 @@ El flujo de registro, correo, confirmación y baja está disponible en código b
 
 `node --test lib/early-access-v3.test.mjs lib/early-access-turnstile-draft.test.mjs lib/early-access-confirmation-email-draft.test.mjs`
 
-`node scripts/test-early-access-v3-postgres.mjs /ruta/absoluta/a/postgresql-17/bin` crea y elimina una instancia local en loopback con autenticación SCRAM, ejecuta el SQL y verifica concurrencia, confirmación, baja y permisos con proveedores simulados.
+`node scripts/test-early-access-v3-postgres.mjs /ruta/absoluta/a/postgresql/bin` usa PostgreSQL 16 o posterior, crea y elimina una instancia local en loopback con autenticación SCRAM y verifica ambos entornos con proveedores simulados. Ejecuta el SQL, comprueba concurrencia, confirmación, baja, renovación de un enlace vencido y límites, y verifica que el rol de la aplicación no pueda leer correos ni administrar el presupuesto. La validación de integración ejecuta este ensayo.
 
-La apertura pública requiere una política de privacidad completa, un plan de alojamiento que permita este uso y la validación del flujo real. Las páginas eliminan el fragmento del navegador y solo modifican el estado tras un POST explícito.
+## Preparar producción
+
+1. Confirmar el alojamiento comercial y publicar el aviso de privacidad aprobado en `https://www.holyshirt.uy/privacidad`. Revisar el tratamiento, la conservación, las transferencias y la operación de bajas antes de recolectar correos reales.
+2. Verificar que el esquema V3 no existe en Supabase de producción. Con aprobación para la instalación, aplicar `candidate.sql` y `production.sql` en una única transacción de migración, usando sus cuerpos sin los `BEGIN` y `COMMIT` externos. El rol de conexión es `hs_early_access_v3_prod`. Se instala con `NOLOGIN` y acceso únicamente a las tres funciones de registro, entrega y consumo. Provisionar por separado una credencial dedicada y verificar TLS contra el certificado oficial de Supabase. No ejecutar los scripts de Preview en producción.
+3. En Vercel, cargar solo en Production `HS_EARLY_ACCESS_V3_PROD_DB_HOST`, `HS_EARLY_ACCESS_V3_PROD_DB_USER`, `HS_EARLY_ACCESS_V3_PROD_DB_PASSWORD`, `HS_EARLY_ACCESS_V3_PROD_DB_CA`, `HS_EARLY_ACCESS_V3_PROD_TURNSTILE_SITE_KEY`, `HS_EARLY_ACCESS_V3_PROD_TURNSTILE_SECRET` y `HS_EARLY_ACCESS_V3_PROD_BREVO_KEY`. Usar el rol y proyecto de producción, un widget Turnstile para `www.holyshirt.uy` con acción `early_access`, y una clave de Brevo autorizada para el remitente `hola@holyshirt.uy`. En el pool de sesión, el usuario lleva el sufijo con la referencia de producción. Al publicar el aviso, configurar `HS_EARLY_ACCESS_V3_PROD_PRIVACY_URL=https://www.holyshirt.uy/privacidad`.
+4. Mantener `HS_EARLY_ACCESS_MODE=closed` y el presupuesto de la base cerrado durante la preparación. Ensayar nuevamente el envío y los enlaces en el Preview privado con la dirección de prueba autorizada. Para la apertura, fijar el cupo diario de producción según la cuota de envío, habilitar el presupuesto y desplegar `main` con `HS_PRELAUNCH_MODE=1` y `HS_EARLY_ACCESS_MODE=v3`. Comprobar el aviso y repetir el recorrido con un correo autorizado desde `www.holyshirt.uy`.
+5. Para pausar el alta inmediatamente, cerrar el presupuesto de la base. Configurar `HS_EARLY_ACCESS_MODE=closed` y redesplegar para desactivar también el formulario. Conservar la conexión de producción mientras deban funcionar los enlaces de confirmación y baja. Los enlaces eliminan el fragmento del navegador y solo cambian el estado tras un POST explícito. Una suscripción dada de baja queda excluida y un nuevo intento solo renueva inscripciones pendientes cuyo enlace venció.

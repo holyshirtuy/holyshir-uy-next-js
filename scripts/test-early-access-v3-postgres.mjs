@@ -10,7 +10,7 @@ import { Pool } from 'pg'
 import ts from 'typescript'
 
 const binaries = process.argv[2]
-if (!binaries || !isAbsolute(binaries)) throw Error('Pass the absolute PostgreSQL 17 bin directory')
+if (!binaries || !isAbsolute(binaries)) throw Error('Pass the absolute PostgreSQL 16+ bin directory')
 const require = createRequire(import.meta.url)
 const modules = new Map()
 function load(name) {
@@ -29,7 +29,7 @@ function load(name) {
 
 const {
  brevoConfirmationMailer, createV3Handler, createV3Service,
- postgresPreviewSubscriberRepository, postgresSubscriberRepository, tokenDigest,
+ postgresPreviewSubscriberRepository, postgresProductionSubscriberRepository, postgresSubscriberRepository, tokenDigest,
 } = load('early-access-v3')
 const { createTurnstileVerifier } = load('early-access-turnstile-draft')
 const port = await new Promise((resolve, reject) => {
@@ -48,7 +48,8 @@ let started = false
 let admin
 let app
 try {
- assert.match(run('postgres', ['--version']).toString(), /PostgreSQL\) 17\./)
+ const version = run('postgres', ['--version']).toString().match(/PostgreSQL\) (\d+)\./)?.[1]
+ assert.ok(Number(version) >= 16, 'PostgreSQL 16 or newer is required')
  const passwordFile = join(temp, 'password')
  writeFileSync(passwordFile, password + '\n', { mode: 0o600 })
  run('initdb', ['-D', data, '-U', 'hs_test_admin', '-A', 'scram-sha-256', '--pwfile', passwordFile, '--no-locale', '--encoding=UTF8'])
@@ -142,7 +143,88 @@ try {
  )))
  assert.equal(claims.filter(result => result.rows[0].claimed).length, 9)
  assert.equal((await admin.query('select attempted from hs_early_access_v3.budget')).rows[0].attempted, 10)
- console.log('PostgreSQL 17: concurrent deduplication, provider contracts, confirmation, withdrawal, role isolation and aggregate cap PASS')
+ console.log(`PostgreSQL ${version}: concurrent deduplication, provider contracts, confirmation, withdrawal, role isolation and aggregate cap PASS`)
+
+ // Recreate the candidate schema in the disposable database with the production ACL.
+ await app.end()
+ app = undefined
+ await admin.query('drop schema hs_early_access_v3 cascade')
+ for (const name of ['candidate', 'production']) {
+  await admin.query(readFileSync(new URL('../sql/early-access-v3/' + name + '.sql', import.meta.url), 'utf8'))
+ }
+ const roles = await admin.query("select rolname, rolcanlogin, rolbypassrls from pg_roles where rolname in ('hs_early_access_v3_owner','hs_early_access_v3_prod') order by rolname")
+ assert.deepEqual(roles.rows.map(({ rolcanlogin, rolbypassrls }) => [rolcanlogin, rolbypassrls]), [[false, false], [false, false]])
+ await admin.query("alter role hs_early_access_v3_prod login password '" + password + "'")
+ app = new Pool({ ...connection, user: 'hs_early_access_v3_prod', max: 10 })
+ await assert.rejects(app.query('select email from hs_early_access_v3.subscribers'), { code: '42501' })
+ await assert.rejects(app.query('select * from hs_early_access_v3.budget'), { code: '42501' })
+ await assert.rejects(app.query('update hs_early_access_v3.budget set enabled=true'), { code: '42501' })
+ assert.equal((await admin.query("select has_function_privilege('anon','hs_early_access_v3.claim_production(uuid,text,text,text,text)','execute') as allowed")).rows[0].allowed, false)
+
+ const productionOrigin = 'https://www.holyshirt.uy'
+ const productionSent = []
+ const productionMailer = brevoConfirmationMailer('synthetic-production-key', async (_url, options) => {
+  productionSent.push(JSON.parse(options.body))
+  return Response.json({ messageId: '<synthetic-production@example.invalid>' }, { status: 201 })
+ }, productionOrigin)
+ const productionHandler = createV3Handler(createV3Service(postgresProductionSubscriberRepository(app), productionMailer),
+  productionOrigin, token => verify({ secret: 'synthetic-production-siteverify-key', hostname: 'www.holyshirt.uy' }, token,
+   async (_url, options) => Response.json({
+    success: JSON.parse(options.body).response.startsWith('valid-'),
+    hostname: 'www.holyshirt.uy', action: 'early_access', challenge_ts: new Date().toISOString(),
+   })))
+ const productionPost = (action, body) => productionHandler(new Request(productionOrigin, {
+  method: 'POST', headers: { origin: productionOrigin, 'content-type': 'application/json' }, body: JSON.stringify(body),
+ }), action)
+ let challenge = 0
+ const productionRegister = (email, token = 'valid-production-' + ++challenge) =>
+  productionPost('register', { ...input, email, turnstileToken: token })
+ assert.equal((await productionRegister(input.email)).status, 202)
+ assert.equal(productionSent.length, 0)
+ await admin.query('update hs_early_access_v3.budget set enabled=true, daily_limit=3')
+ assert.equal((await productionRegister(input.email, 'invalid')).status, 400)
+ const duplicates = await Promise.all(Array.from({ length: 8 }, () => productionRegister(input.email)))
+ assert.ok(duplicates.every(response => response.status === 202))
+ assert.equal(productionSent.length, 1)
+ assert.equal(Object.hasOwn(productionSent[0], 'htmlContent'), false)
+ const productionTokens = () => [...productionSent.at(-1).textContent.matchAll(/https:\/\/www\.holyshirt\.uy\/acceso-anticipado\/(?:confirmar|baja)#t=([A-Za-z0-9_-]{43})/g)].map(match => match[1])
+ const [oldConfirm, oldWithdrawal] = productionTokens()
+ assert.ok(oldConfirm && oldWithdrawal)
+
+ // An unconfirmed, expired signup can be renewed, invalidating the old pair of links.
+ await admin.query("update hs_early_access_v3.subscribers set registered_at = statement_timestamp() - interval '25 hours', confirm_expires_at = statement_timestamp() - interval '1 hour'")
+ assert.equal((await productionRegister(input.email)).status, 202)
+ assert.equal(productionSent.length, 2)
+ const [newConfirm, newWithdrawal] = productionTokens()
+ assert.notEqual(newConfirm, oldConfirm)
+ for (const [action, token] of [['confirm', oldConfirm], ['unsubscribe', oldWithdrawal]]) {
+  assert.equal((await productionPost(action, { token })).status, 202)
+ }
+ const productionSnapshot = async () => (await admin.query(
+  'select confirmed_at, withdrawn_at, delivery from hs_early_access_v3.subscribers where email=$1', [input.email],
+ )).rows[0]
+ assert.deepEqual(await productionSnapshot(), { confirmed_at: null, withdrawn_at: null, delivery: 'accepted' })
+ await admin.query('update hs_early_access_v3.budget set enabled=false')
+ assert.equal((await productionPost('confirm', { token: newConfirm })).status, 202)
+ assert.ok((await productionSnapshot()).confirmed_at)
+ assert.equal((await productionPost('unsubscribe', { token: newWithdrawal })).status, 202)
+ const withdrawn = await productionSnapshot()
+ assert.ok(withdrawn.withdrawn_at)
+ assert.equal((await productionPost('unsubscribe', { token: newWithdrawal })).status, 202)
+ assert.deepEqual(await productionSnapshot(), withdrawn)
+
+ await admin.query('update hs_early_access_v3.budget set enabled=true')
+ assert.equal((await productionRegister(input.email)).status, 202)
+ assert.equal(productionSent.length, 2)
+ const burst = await Promise.all(Array.from({ length: 8 }, (_, i) => productionRegister(`test-${i}@example.invalid`)))
+ assert.ok(burst.every(response => response.status === 202))
+ assert.equal(productionSent.length, 3)
+ assert.equal((await admin.query('select attempted from hs_early_access_v3.budget')).rows[0].attempted, 3)
+ await admin.query('update hs_early_access_v3.budget set attempt_day = attempt_day - 1')
+ assert.equal((await productionRegister('next-day@example.invalid')).status, 202)
+ assert.equal(productionSent.length, 4)
+ assert.equal((await admin.query('select attempted from hs_early_access_v3.budget')).rows[0].attempted, 1)
+ console.log(`PostgreSQL ${version}: production grants, default closure, double opt-in, withdrawal, renewal and daily limit PASS`)
 } finally {
  await Promise.all([app?.end(), admin?.end()])
  if (started) run('pg_ctl', ['-D', data, '-w', '-m', 'fast', 'stop'])

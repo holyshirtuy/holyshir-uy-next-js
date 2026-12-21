@@ -1,6 +1,7 @@
 import { earlyAccessV3Preview, earlyAccessV3Purpose, earlyAccessV3SignupPreview } from '@/lib/early-access-v3-preview'
+import { earlyAccessV3Production, earlyAccessV3SignupProduction } from '@/lib/early-access-v3-production'
 import { Pool } from 'pg'
-import { brevoConfirmationMailer, createV3Handler, createV3Service, parseV3, postgresPreviewSubscriberRepository, postgresSubscriberRepository } from '@/lib/early-access-v3'
+import { brevoConfirmationMailer, createV3Handler, createV3Service, parseV3, postgresPreviewSubscriberRepository, postgresProductionSubscriberRepository, postgresSubscriberRepository } from '@/lib/early-access-v3'
 import { createTurnstileVerifier } from '@/lib/early-access-turnstile-draft'
 
 export const runtime = 'nodejs'
@@ -10,14 +11,7 @@ const previewRole = 'hs_early_access_v3_preview'
 const verifyTurnstile = createTurnstileVerifier()
 let pool: Pool | undefined
 
-function stagingPool() {
- const host = process.env.HS_EARLY_ACCESS_V3_STAGING_DB_HOST
- const user = process.env.HS_EARLY_ACCESS_V3_STAGING_DB_USER
- const password = process.env.HS_EARLY_ACCESS_V3_STAGING_DB_PASSWORD
- const ca = process.env.HS_EARLY_ACCESS_V3_STAGING_DB_CA
- const direct = host === 'db.' + stagingRef + '.supabase.co' && user === previewRole
- const pooled = !!host && /^aws-[0-9]+-sa-east-1\.pooler\.supabase\.com$/.test(host) && user === previewRole + '.' + stagingRef
- if ((!direct && !pooled) || !password || !ca) return null
+function databasePool({ host, user, password, ca }: { host: string; user: string; password: string; ca: string }) {
  return pool ??= new Pool({
   host, user, password, database: 'postgres', port: 5432,
   ssl: { ca, rejectUnauthorized: true },
@@ -26,15 +20,42 @@ function stagingPool() {
  })
 }
 
+function stagingPool() {
+ const host = process.env.HS_EARLY_ACCESS_V3_STAGING_DB_HOST
+ const user = process.env.HS_EARLY_ACCESS_V3_STAGING_DB_USER
+ const password = process.env.HS_EARLY_ACCESS_V3_STAGING_DB_PASSWORD
+ const ca = process.env.HS_EARLY_ACCESS_V3_STAGING_DB_CA
+ const direct = host === 'db.' + stagingRef + '.supabase.co' && user === previewRole
+ const pooled = !!host && /^aws-[0-9]+-sa-east-1\.pooler\.supabase\.com$/.test(host) && user === previewRole + '.' + stagingRef
+ if ((!direct && !pooled) || !host || !user || !password || !ca) return null
+ return databasePool({ host, user, password, ca })
+}
+
 function closed(status: 404 | 503) {
  return new Response(null, { status, headers: { 'Cache-Control': 'no-store' } })
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ accion: string }> }) {
- const preview = earlyAccessV3Preview()
  const { accion } = await params
  const purpose = earlyAccessV3Purpose(accion)
- if (!preview || (!purpose && accion !== 'registro')) return closed(404)
+ if (!purpose && accion !== 'registro') return closed(404)
+
+ const production = earlyAccessV3Production()
+ if (production) {
+  const signup = purpose ? null : earlyAccessV3SignupProduction()
+  if (!purpose && !signup) return closed(404)
+  const repository = postgresProductionSubscriberRepository(databasePool(production.database))
+  if (signup) {
+   const service = createV3Service(repository, brevoConfirmationMailer(signup.mailKey, fetch, signup.origin))
+   const handler = createV3Handler(service, signup.origin,
+    token => verifyTurnstile({ secret: signup.secret, hostname: new URL(signup.origin).hostname }, token))
+   return handler(request, 'register')
+  }
+  if (purpose) return createV3Handler({ async register() { return false }, consume: repository.consume }, production.origin)(request, purpose)
+ }
+
+ const preview = earlyAccessV3Preview()
+ if (!preview) return closed(404)
  const database = stagingPool()
  if (!database) return closed(503)
  const repository = postgresSubscriberRepository(database)
