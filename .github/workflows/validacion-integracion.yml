@@ -1,0 +1,52 @@
+name: HOLY SHIRT · Validación de integración
+on:
+  push:
+    branches:
+      - codex/holyshirt-integracion
+permissions:
+  contents: read
+jobs:
+  validar:
+    if: github.repository == 'holyshirtuy/holyshir-uy-next-js'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      HS_CATALOG_RPC_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.16.0'
+      - name: Dependencias del lockfile
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund pnpm@12.3.4
+          pnpm install --frozen-lockfile --ignore-scripts
+      - name: Tipos, regresiones y compilación sin red externa
+        run: |
+          sudo unshare --net -- bash -eu -c '
+            ip link set lo up
+            exec sudo -u "$1" env -i HOME="$2" PATH="$3" CI=true NEXT_TELEMETRY_DISABLED=1 HS_CATALOG_RPC_ENABLED=0 bash -eu -c "
+              ./node_modules/.bin/next typegen
+              ./node_modules/.bin/tsc --noEmit
+              node --test lib/*.test.mjs
+              bash scripts/check-early-access-db.sh
+              ./node_modules/.bin/next build --webpack
+              node scripts/check-manual-preview.mjs
+              node scripts/check-early-access-http.mjs
+              node scripts/capture-manual-preview.mjs
+              node scripts/capture-manual-preview.mjs --prelaunch
+              node scripts/capture-manual-preview.mjs --prelaunch-whatsapp
+              node scripts/capture-manual-preview.mjs --prelaunch-email
+              node scripts/check-manual-consultation.mjs
+            "
+          ' -- "$(id -un)" "$HOME" "$PATH"
+      - name: Evidencia visual sin fotos ni contactos reales
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hs-preview-manual
+          path: visual-evidence/
+          if-no-files-found: error
+          retention-days: 3
