@@ -1,3 +1,5 @@
+import { timingSafeEqual } from 'node:crypto'
+
 const origin = 'https://www.holyshirt.uy'
 const project = 'xvwgodrpdbqoppgtruna'
 const role = 'hs_early_access_v3_prod'
@@ -40,14 +42,32 @@ export function earlyAccessV3Production(env: NodeJS.ProcessEnv = process.env) {
   return { origin, database: { host, user, password, ca } }
 }
 
-export function earlyAccessV3SignupProduction(env: NodeJS.ProcessEnv = process.env) {
+export const earlyAccessV3OperatorCookie = 'hs_early_access_operator'
+
+export function earlyAccessV3OperatorTestAvailable(env: NodeJS.ProcessEnv = process.env) {
+  return productionDeployment(env) && env.HS_EARLY_ACCESS_MODE === 'v3-test' &&
+    /^[a-f0-9]{64}$/.test(env.HS_EARLY_ACCESS_V3_PROD_TEST_ACCESS ?? '') &&
+    Number(env.HS_EARLY_ACCESS_V3_PROD_TEST_UNTIL) > Date.now() &&
+    Boolean(env.HS_EARLY_ACCESS_V3_PROD_TEST_EMAIL)
+}
+
+export function earlyAccessV3SignupProduction(env: NodeJS.ProcessEnv = process.env, operatorAccess?: string) {
   const production = earlyAccessV3Production(env)
   const siteKey = env.HS_EARLY_ACCESS_V3_PROD_TURNSTILE_SITE_KEY
   const secret = env.HS_EARLY_ACCESS_V3_PROD_TURNSTILE_SECRET
   const mailKey = env.HS_EARLY_ACCESS_V3_PROD_BREVO_KEY
-  if (!production || env.HS_PRELAUNCH_MODE !== '1' || env.HS_EARLY_ACCESS_MODE !== 'v3' ||
+  let testEmail: string | undefined
+  if (env.HS_EARLY_ACCESS_MODE !== 'v3') {
+    const secretAccess = env.HS_EARLY_ACCESS_V3_PROD_TEST_ACCESS
+    if (!earlyAccessV3OperatorTestAvailable(env) || !secretAccess || !operatorAccess ||
+        !/^[a-f0-9]{64}$/.test(operatorAccess) ||
+        !timingSafeEqual(Buffer.from(secretAccess), Buffer.from(operatorAccess))) return null
+    testEmail = env.HS_EARLY_ACCESS_V3_PROD_TEST_EMAIL?.trim().toLowerCase()
+    if (!testEmail) return null
+  }
+  if (!production || env.HS_PRELAUNCH_MODE !== '1' ||
       !siteKey || !/^[a-zA-Z0-9_-]{10,128}$/.test(siteKey) || !secret ||
       !mailKey || /[\r\n]/.test(mailKey) || !earlyAccessV3ProductionPrivacy(env)) return null
 
-  return { origin: production.origin, siteKey, secret, mailKey, privacyHref }
+  return { origin: production.origin, siteKey, secret, mailKey, privacyHref, testEmail }
 }
