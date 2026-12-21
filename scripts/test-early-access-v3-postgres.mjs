@@ -229,6 +229,42 @@ try {
  assert.equal((await productionRegister('next-day@example.invalid')).status, 202)
  assert.equal(productionSent.length, 4)
  assert.equal((await admin.query('select attempted from hs_early_access_v3.budget')).rows[0].attempted, 1)
+ // Test the exact SQL the scheduled job runs without requiring pg_cron in the local database.
+ const retentionSql = readFileSync(new URL('../sql/early-access-v3/retention.sql', import.meta.url), 'utf8')
+ const cleanup = retentionSql.match(/\$cleanup\$([\s\S]+?)\$cleanup\$/)?.[1]
+ assert.ok(cleanup, 'The scheduled cleanup SQL is present')
+ await assert.rejects(app.query(cleanup), { code: '42501' })
+ const retentionFixtures = [
+  { email: 'expired-retention@example.invalid', hours: 720, confirmed: false, withdrawn: false },
+  { email: 'recent-retention@example.invalid', hours: 718, confirmed: false, withdrawn: false },
+  { email: 'renewed-retention@example.invalid', hours: 1, confirmed: false, withdrawn: false },
+  { email: 'confirmed-retention@example.invalid', hours: 800, confirmed: true, withdrawn: false },
+  { email: 'withdrawn-retention@example.invalid', hours: 800, confirmed: false, withdrawn: true },
+ ]
+ for (const fixture of retentionFixtures) {
+  await admin.query(`
+   insert into hs_early_access_v3.subscribers (
+    id, email, locale, consent_version, registered_at, confirmed_at, withdrawn_at,
+    confirm_digest, unsubscribe_digest, confirm_expires_at
+   )
+   select $1, $2, 'es', 'holy-shirt-news-email-v3', request_time,
+    case when $3 then request_time end, case when $4 then request_time end,
+    $5, $6, request_time + interval '24 hours'
+   from (select statement_timestamp() - make_interval(hours => $7) as request_time) as fixture
+  `, [
+   randomUUID(), fixture.email, fixture.confirmed, fixture.withdrawn,
+   randomBytes(32).toString('hex'), randomBytes(32).toString('hex'), fixture.hours,
+  ])
+ }
+ assert.equal((await admin.query(cleanup)).rowCount, 1)
+ assert.equal((await admin.query(cleanup)).rowCount, 0)
+ const remaining = await admin.query('select email from hs_early_access_v3.subscribers where email = any($1) order by email',
+  [retentionFixtures.map(fixture => fixture.email)])
+ assert.deepEqual(remaining.rows.map(row => row.email), [
+  'confirmed-retention@example.invalid', 'recent-retention@example.invalid',
+  'renewed-retention@example.invalid', 'withdrawn-retention@example.invalid',
+ ])
+ console.log(`PostgreSQL ${version}: pending retention, renewal, withdrawal preservation and application access PASS`)
  console.log(`PostgreSQL ${version}: production grants, default closure, double opt-in, withdrawal, renewal and daily limit PASS`)
 } finally {
  await Promise.all([app?.end(), installer?.end(), admin?.end()])
