@@ -48,7 +48,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ acc
   if (signup) {
    const service = createV3Service(repository, brevoConfirmationMailer(signup.mailKey, fetch, signup.origin))
    const handler = createV3Handler(service, signup.origin,
-    token => verifyTurnstile({ secret: signup.secret, hostname: new URL(signup.origin).hostname }, token))
+    token => verifyTurnstile({ secret: signup.secret, hostname: new URL(signup.origin).hostname }, token),
+    { requireAdult: true })
    return handler(request, 'register')
   }
   if (purpose) return createV3Handler({ async register() { return false }, consume: repository.consume }, production.origin)(request, purpose)

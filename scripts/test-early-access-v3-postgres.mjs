@@ -177,13 +177,13 @@ try {
    async (_url, options) => Response.json({
     success: JSON.parse(options.body).response.startsWith('valid-'),
     hostname: 'www.holyshirt.uy', action: 'early_access', challenge_ts: new Date().toISOString(),
-   })))
+   })), { requireAdult: true })
  const productionPost = (action, body) => productionHandler(new Request(productionOrigin, {
   method: 'POST', headers: { origin: productionOrigin, 'content-type': 'application/json' }, body: JSON.stringify(body),
  }), action)
  let challenge = 0
  const productionRegister = (email, token = 'valid-production-' + ++challenge) =>
-  productionPost('register', { ...input, email, turnstileToken: token })
+  productionPost('register', { ...input, email, adult: true, turnstileToken: token })
  assert.equal((await productionRegister(input.email)).status, 202)
  assert.equal(productionSent.length, 0)
  await admin.query('update hs_early_access_v3.budget set enabled=true, daily_limit=3')

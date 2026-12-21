@@ -152,6 +152,7 @@ export function createV3Handler(
  service: V3RequestActions,
  origin: string,
  verifySignup?: (token: unknown) => Promise<'valid' | 'invalid' | 'unavailable'>,
+ { requireAdult = false } = {},
 ) {
  const response = (status: number) => new Response(null,{status,headers:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}})
  return async (request: Request, action:'register'|Purpose) => {
@@ -173,6 +174,10 @@ export function createV3Handler(
     if (!verifySignup) return response(503)
     if (!body || typeof body !== 'object' || Array.isArray(body)) return response(400)
     const { turnstileToken, ...signup } = body as Record<string, unknown>
+    if (requireAdult) {
+     if (signup.adult !== true) return response(400)
+     delete signup.adult
+    }
     if (!parseV3(signup)) return response(400)
     const result = await verifySignup(turnstileToken)
     if (result !== 'valid') return response(result === 'unavailable' ? 503 : 400)
