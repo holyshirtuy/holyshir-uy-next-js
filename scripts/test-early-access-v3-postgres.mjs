@@ -47,6 +47,7 @@ const run = (name, args) => execFileSync(join(binaries, name), args, { stdio: 'p
 let started = false
 let admin
 let app
+let installer
 try {
  const version = run('postgres', ['--version']).toString().match(/PostgreSQL\) (\d+)\./)?.[1]
  assert.ok(Number(version) >= 16, 'PostgreSQL 16 or newer is required')
@@ -149,9 +150,13 @@ try {
  await app.end()
  app = undefined
  await admin.query('drop schema hs_early_access_v3 cascade')
- for (const name of ['candidate', 'production']) {
-  await admin.query(readFileSync(new URL('../sql/early-access-v3/' + name + '.sql', import.meta.url), 'utf8'))
- }
+ await admin.query("create role hs_test_installer nosuperuser createrole login password '" + password + "'; grant create on database postgres to hs_test_installer")
+ installer = new Pool({ ...connection, user: 'hs_test_installer', max: 1 })
+ const migration = ['candidate', 'production'].map(name =>
+  readFileSync(new URL('../sql/early-access-v3/' + name + '.sql', import.meta.url), 'utf8')
+   .replace(/^begin;$/m, '').replace(/^commit;$/m, ''),
+ ).join('\n')
+ await installer.query('begin;\n' + migration + '\ncommit;')
  const roles = await admin.query("select rolname, rolcanlogin, rolbypassrls from pg_roles where rolname in ('hs_early_access_v3_owner','hs_early_access_v3_prod') order by rolname")
  assert.deepEqual(roles.rows.map(({ rolcanlogin, rolbypassrls }) => [rolcanlogin, rolbypassrls]), [[false, false], [false, false]])
  await admin.query("alter role hs_early_access_v3_prod login password '" + password + "'")
@@ -226,7 +231,7 @@ try {
  assert.equal((await admin.query('select attempted from hs_early_access_v3.budget')).rows[0].attempted, 1)
  console.log(`PostgreSQL ${version}: production grants, default closure, double opt-in, withdrawal, renewal and daily limit PASS`)
 } finally {
- await Promise.all([app?.end(), admin?.end()])
+ await Promise.all([app?.end(), installer?.end(), admin?.end()])
  if (started) run('pg_ctl', ['-D', data, '-w', '-m', 'fast', 'stop'])
  rmSync(temp, { recursive: true, force: true })
 }
