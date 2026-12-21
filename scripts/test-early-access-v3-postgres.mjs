@@ -29,7 +29,7 @@ function load(name) {
 
 const {
  brevoConfirmationMailer, createV3Handler, createV3Service,
- postgresPreviewSubscriberRepository, tokenDigest,
+ postgresPreviewSubscriberRepository, postgresSubscriberRepository, tokenDigest,
 } = load('early-access-v3')
 const { createTurnstileVerifier } = load('early-access-turnstile-draft')
 const port = await new Promise((resolve, reject) => {
@@ -84,7 +84,7 @@ try {
   return Response.json({ messageId: '<synthetic@example.invalid>' }, { status: 201 })
  }, origin)
  const verify = createTurnstileVerifier()
- const handler = createV3Handler(
+ const registrationHandler = createV3Handler(
   createV3Service(postgresPreviewSubscriberRepository(app, input.email), send), origin,
   token => verify({ secret: 'synthetic-siteverify-key', hostname: new URL(origin).hostname }, token,
    async (_url, options) => Response.json({
@@ -94,9 +94,17 @@ try {
     challenge_ts: new Date().toISOString(),
    })),
  )
- const post = (body, action) => handler(new Request(origin, {
-  method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(body),
- }), action)
+ const linkRepository = postgresSubscriberRepository(app)
+ const linkHandler = createV3Handler({
+  async register() { throw Error('Link route cannot register a subscriber') },
+  consume: linkRepository.consume,
+ }, origin)
+ const post = (body, action) => {
+  const handler = action === 'register' ? registrationHandler : linkHandler
+  return handler(new Request(origin, {
+   method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(body),
+  }), action)
+ }
  assert.equal((await post({ ...input, turnstileToken: 'valid-closed' }, 'register')).status, 202)
  assert.equal(sent.length, 0)
  await admin.query('update hs_early_access_v3.budget set enabled=true')
@@ -106,6 +114,7 @@ try {
   post({ ...input, turnstileToken: 'valid-concurrent-' + i }, 'register')))
  assert.ok(responses.every(response => response.status === 202))
  assert.equal(sent.length, 1)
+ assert.equal(Object.hasOwn(sent[0], 'htmlContent'), false)
  const [confirm, withdraw] = [...sent[0].textContent.matchAll(/#t=([A-Za-z0-9_-]{43})/g)].map(match => match[1])
  assert.notEqual(confirm, withdraw)
  assert.equal((await post({ token: withdraw }, 'confirm')).status, 202)

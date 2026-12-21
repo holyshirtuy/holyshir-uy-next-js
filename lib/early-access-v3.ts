@@ -12,6 +12,9 @@ export interface SubscriberRepository {
  delivery(id: string, state: Delivery): Promise<void>
  consume(purpose: Purpose, digest: string): Promise<void>
 }
+type V3RequestActions = Pick<SubscriberRepository, 'consume'> & {
+ register(input: unknown): Promise<boolean>
+}
 export const tokenDigest = (purpose: Purpose, token: unknown) => {
  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token) ||
  Buffer.from(token,'base64url').toString('base64url') !== token) return null
@@ -90,9 +93,9 @@ export function brevoConfirmationMailer(key: string, transport: typeof fetch = f
    const res = await transport('https://api.brevo.com/v3/smtp/email',{
     method:'POST',redirect:'error',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(7000),
     headers:{'api-key':key,'Content-Type':'application/json',Accept:'application/json'},
+    // Brevo rewrites HTML links for click tracking. The received text part kept both URLs direct.
     body: JSON.stringify({sender:{name:'HOLY SHIRT',email:'hola@holyshirt.uy'},to:[{email:signup.email,contactPixelTrackingConsent:false}],
       subject:mail.subject,textContent:mail.text+'\n\n'+label+': '+url,
-      htmlContent:mail.html.replace('</body>', '<p style="text-align:center"><a href="'+url+'">'+label+'</a></p></body>'),
       tags:['early-access-confirmation']})
    })
    // A failed/ambiguous request is never retried automatically.
@@ -109,7 +112,7 @@ export function brevoConfirmationMailer(key: string, transport: typeof fetch = f
   } catch {return 'uncertain'}
  }
 }
-export function createV3Service(repo: SubscriberRepository, send: ReturnType<typeof brevoConfirmationMailer>) {
+export function createV3Service(repo: SubscriberRepository, send: ReturnType<typeof brevoConfirmationMailer>): V3RequestActions {
  return {
   async register(input: unknown) {
    const signup=parseV3(input)
@@ -121,18 +124,15 @@ export function createV3Service(repo: SubscriberRepository, send: ReturnType<typ
    }
    return true // same result for duplicate / exhausted / disabled / accepted
   },
-  async consume(purpose:Purpose, token:unknown) {
-   const digest=tokenDigest(purpose,token)
-   if(digest) await repo.consume(purpose,digest)
+  consume(purpose, digest) {
+   return repo.consume(purpose, digest)
   }
  }
 }
 
-// Next-compatible explicit POST handler for isolated synthetic testing only.
-// No route imports this factory. Never instantiate it with real credentials
-// before policy, permission, Turnstile, tracking and cost gates are approved.
+// Explicit POST handler for the protected Preview.
 export function createV3Handler(
- service: ReturnType<typeof createV3Service>,
+ service: V3RequestActions,
  origin: string,
  verifySignup?: (token: unknown) => Promise<'valid' | 'invalid' | 'unavailable'>,
 ) {
@@ -162,7 +162,8 @@ export function createV3Handler(
     return response(await service.register(signup) ? 202 : 400)
    }
    if(!body||typeof body!=='object'||Object.keys(body).join(',')!=='token')return response(400)
-   await service.consume(action,(body as {token:unknown}).token)
+   const digest = tokenDigest(action, (body as {token:unknown}).token)
+   if (digest) await service.consume(action, digest)
    return response(202)
   } catch (error) {
    const code = error instanceof Error && 'code' in error ? error.code : null
