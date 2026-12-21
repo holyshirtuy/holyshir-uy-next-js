@@ -152,7 +152,7 @@ try {
  await admin.query('drop schema hs_early_access_v3 cascade')
  await admin.query("create role hs_test_installer nosuperuser createrole login password '" + password + "'; grant create on database postgres to hs_test_installer")
  installer = new Pool({ ...connection, user: 'hs_test_installer', max: 1 })
- const migration = ['candidate', 'production'].map(name =>
+ const migration = ['candidate', 'production', 'delete-on-unsubscribe'].map(name =>
   readFileSync(new URL('../sql/early-access-v3/' + name + '.sql', import.meta.url), 'utf8')
    .replace(/^begin;$/m, '').replace(/^commit;$/m, ''),
  ).join('\n')
@@ -213,14 +213,21 @@ try {
  assert.equal((await productionPost('confirm', { token: newConfirm })).status, 202)
  assert.ok((await productionSnapshot()).confirmed_at)
  assert.equal((await productionPost('unsubscribe', { token: newWithdrawal })).status, 202)
- const withdrawn = await productionSnapshot()
- assert.ok(withdrawn.withdrawn_at)
+ assert.equal(await productionSnapshot(), undefined)
  assert.equal((await productionPost('unsubscribe', { token: newWithdrawal })).status, 202)
- assert.deepEqual(await productionSnapshot(), withdrawn)
+ assert.equal(await productionSnapshot(), undefined)
 
+ // An opt-out can be followed by a fresh voluntary signup, with its own links.
  await admin.query('update hs_early_access_v3.budget set enabled=true')
  assert.equal((await productionRegister(input.email)).status, 202)
- assert.equal(productionSent.length, 2)
+ assert.equal(productionSent.length, 3)
+ const [freshConfirm, freshWithdrawal] = productionTokens()
+ assert.notEqual(freshConfirm, newConfirm)
+ assert.notEqual(freshWithdrawal, newWithdrawal)
+ assert.equal((await productionPost('unsubscribe', { token: newWithdrawal })).status, 202)
+ assert.deepEqual(await productionSnapshot(), { confirmed_at: null, withdrawn_at: null, delivery: 'accepted' })
+ assert.equal((await productionPost('unsubscribe', { token: freshWithdrawal })).status, 202)
+ assert.equal(await productionSnapshot(), undefined)
  const burst = await Promise.all(Array.from({ length: 8 }, (_, i) => productionRegister(`test-${i}@example.invalid`)))
  assert.ok(burst.every(response => response.status === 202))
  assert.equal(productionSent.length, 3)
@@ -264,8 +271,8 @@ try {
   'confirmed-retention@example.invalid', 'recent-retention@example.invalid',
   'renewed-retention@example.invalid', 'withdrawn-retention@example.invalid',
  ])
- console.log(`PostgreSQL ${version}: pending retention, renewal, withdrawal preservation and application access PASS`)
- console.log(`PostgreSQL ${version}: production grants, default closure, double opt-in, withdrawal, renewal and daily limit PASS`)
+ console.log(`PostgreSQL ${version}: pending retention, renewal, legacy withdrawal handling and application access PASS`)
+ console.log(`PostgreSQL ${version}: production grants, default closure, double opt-in, immediate withdrawal deletion, fresh signup and daily limit PASS`)
 } finally {
  await Promise.all([app?.end(), installer?.end(), admin?.end()])
  // Pool shutdown resolves before the server necessarily observes every TCP close.
