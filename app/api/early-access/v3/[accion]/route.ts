@@ -12,12 +12,15 @@ const verifyTurnstile = createTurnstileVerifier()
 let pool: Pool | undefined
 
 function databasePool({ host, user, password, ca }: { host: string; user: string; password: string; ca: string }) {
- return pool ??= new Pool({
+ if (pool) return pool
+ pool = new Pool({
   host, user, password, database: 'postgres', port: 5432,
   ssl: { ca, rejectUnauthorized: true },
   connectionTimeoutMillis: 2500, statement_timeout: 3000, query_timeout: 4000,
   max: 2, idleTimeoutMillis: 5000,
  })
+ pool.on('error', () => console.warn('Early Access V3 idle database connection closed'))
+ return pool
 }
 
 function stagingPool() {

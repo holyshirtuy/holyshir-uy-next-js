@@ -232,6 +232,7 @@ try {
  console.log(`PostgreSQL ${version}: production grants, default closure, double opt-in, withdrawal, renewal and daily limit PASS`)
 } finally {
  await Promise.all([app?.end(), installer?.end(), admin?.end()])
- if (started) run('pg_ctl', ['-D', data, '-w', '-m', 'fast', 'stop'])
+ // Pool shutdown resolves before the server necessarily observes every TCP close.
+ if (started) run('pg_ctl', ['-D', data, '-w', '-m', 'smart', 'stop'])
  rmSync(temp, { recursive: true, force: true })
 }
