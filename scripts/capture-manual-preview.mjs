@@ -29,7 +29,7 @@ const server = spawn(process.execPath, [...(prelaunchEmail ? ['--require','./scr
 const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-background-networking', '--disable-extensions', '--no-first-run', '--no-default-browser-check', '--remote-debugging-address=127.0.0.1', '--remote-debugging-port='+debugPort, '--user-data-dir=' + profile, 'about:blank'], { stdio: ['ignore', 'ignore', 'inherit'] })
 
 async function ready(url) {
- for (let i = 0; i < 80; i++) {
+ for (let i = 0; i < (url.startsWith(debug) ? 240 : 80); i++) {
   try { const response = await fetch(url, { signal: AbortSignal.timeout(1000) }); if (response.ok) return response } catch {}
   await delay(250)
  }
