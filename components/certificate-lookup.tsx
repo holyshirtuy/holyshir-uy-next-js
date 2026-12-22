@@ -15,9 +15,10 @@ const verificationMessages = {
 
 export type CertificateState = { kind: keyof typeof verificationMessages } | { kind: 'verified'; certificate: PublicCertificate }
 
-export function CertificateForm({ variant = 'home', state, onCredentialsChange, onVerify }: { variant?: 'home' | 'editorial'; state: CertificateState; onCredentialsChange?: () => void; onVerify?: (code: string, pin: string) => void }) {
+export function CertificateForm({ variant = 'home', state, onCredentialsChange, onVerify, issuedCode, onCodeChange }: { variant?: 'home' | 'editorial'; state: CertificateState; onCredentialsChange?: () => void; onVerify?: (code: string, pin: string) => void; issuedCode?: string; onCodeChange?: (code: string) => void }) {
   const { t } = useSitePreferences()
   const id = useId()
+  const issued = issuedCode !== undefined
   const editorial = variant === 'editorial'
   const busy = state.kind === 'checking'
   const disabled = state.kind === 'disabled' || busy
@@ -29,12 +30,12 @@ export function CertificateForm({ variant = 'home', state, onCredentialsChange, 
       onVerify(String(data.get('code') ?? ''), String(data.get('pin') ?? ''))
     }} onChange={onCredentialsChange} aria-describedby={editorial || state.kind === 'disabled' ? `${id}-note` : undefined} aria-busy={busy}>
     <label htmlFor={`${id}-code`}>{t(editorial ? 'editorialCode' : 'certificateCode')}</label>
-    <div className="input-row"><input disabled={disabled} id={`${id}-code`} name="code" type="text" autoComplete="off" placeholder={t('codeExample')} required maxLength={128} aria-invalid={invalid || undefined} /></div>
-    <label htmlFor={`${id}-pin`}>{t(editorial ? 'editorialPin' : 'pin')}</label>
-    <div className="input-row"><input disabled={disabled} id={`${id}-pin`} name="pin" type="password" inputMode="numeric" autoComplete="off" placeholder={editorial ? '••••' : t('pinHint')} maxLength={128} aria-invalid={invalid || undefined} /></div>
+    <div className="input-row"><input disabled={disabled} id={`${id}-code`} name="code" type="text" value={issuedCode} onChange={issued ? event => onCodeChange?.(event.target.value) : undefined} autoComplete="off" spellCheck={false} placeholder={t('codeExample')} required maxLength={128} aria-invalid={invalid || undefined} /></div>
+    {!issued && <><label htmlFor={`${id}-pin`}>{t(editorial ? 'editorialPin' : 'pin')}</label>
+    <div className="input-row"><input disabled={disabled} id={`${id}-pin`} name="pin" type="password" inputMode="numeric" autoComplete="off" placeholder={editorial ? '••••' : t('pinHint')} maxLength={128} aria-invalid={invalid || undefined} /></div></>}
     <Button size="site-control" type={onVerify ? "submit" : "button"} disabled={disabled} className="campaign-cta">{t(busy ? 'checking' : editorial ? 'editorialVerify' : 'verify')}<ArrowUpRight aria-hidden="true" data-icon="inline-end" /></Button>
     {(editorial || state.kind === 'disabled') && <p id={`${id}-note`} className="provisional-note">
-      {editorial && <span>{t('certificatePinHelp')}</span>}
+      {editorial && <span>{t(issued ? 'certificateCodeHelp' : 'certificatePinHelp')}</span>}
       {state.kind === 'disabled' && (editorial ? <strong>{t('verifyPaused')}</strong> : t('verifyPaused'))}
     </p>}
   </form>

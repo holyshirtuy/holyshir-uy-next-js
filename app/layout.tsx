@@ -1,5 +1,5 @@
 import { prelaunchMode } from '@/lib/prelaunch'
-import { Analytics } from '@vercel/analytics/next'
+import { SiteAnalytics } from '@/components/site-analytics'
 import localFont from 'next/font/local'
 import { cookies } from 'next/headers'
 import type { Metadata, Viewport } from 'next'
@@ -59,7 +59,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           {children}
           <SiteFooter prelaunch={prelaunch} />
         </SitePreferences>
-        {!prelaunch && process.env.NODE_ENV === 'production' && <Analytics />}
+        {!prelaunch && process.env.NODE_ENV === 'production' && <SiteAnalytics />}
       </body>
     </html>
   )

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { certificateCodeFromHash } from '@/lib/certificate-link'
 import type { PublicCertificate } from '@/lib/certificate-verification'
 import { CertificateForm, CertificateResult, type CertificateState } from './certificate-lookup'
 import { useSitePreferences } from './site-preferences'
@@ -9,6 +10,21 @@ export function CertificateLayout({ initialState, enabled = false }: { initialSt
   const { t } = useSitePreferences()
   const [state, setState] = useState(initialState)
   const pending = useRef<AbortController | null>(null)
+  const [code, setCode] = useState('')
+  useEffect(() => {
+    if (!enabled) return
+    function receiveLink() {
+      const linkedCode = certificateCodeFromHash(window.location.hash)
+      if (!linkedCode) return
+      pending.current?.abort()
+      setCode(linkedCode)
+      setState({ kind: 'initial' })
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+    }
+    receiveLink()
+    window.addEventListener('hashchange', receiveLink)
+    return () => window.removeEventListener('hashchange', receiveLink)
+  }, [enabled])
   useEffect(() => () => pending.current?.abort(), [])
 
   async function verify(code: string, pin: string) {
@@ -43,7 +59,7 @@ export function CertificateLayout({ initialState, enabled = false }: { initialSt
     <div className="certificate-layout">
       <section className="certificate-query" aria-label={t('verifySection')}>
         <p className="certificate-query-index certificate-meta font-mono" aria-hidden="true">01 / {t('verifySection')}</p>
-        <CertificateForm variant="editorial" state={state} onVerify={enabled ? verify : undefined} onCredentialsChange={() => {
+        <CertificateForm variant="editorial" state={state} issuedCode={enabled ? code : undefined} onCodeChange={setCode} onVerify={enabled ? verify : undefined} onCredentialsChange={() => {
           pending.current?.abort()
           if (state.kind !== 'disabled') setState({ kind: 'initial' })
         }} />

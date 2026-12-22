@@ -21,7 +21,13 @@ select hs_ops.certificate_for_sale(:allocation_id);
 Una venta válida emite automáticamente un certificado en la misma transacción. Si falla la emisión,
 también falla la venta. La reserva vence a las 24 horas; la venta tardía continúa requiriendo revisión
 manual. La revocación del certificado por el director no reabre una venta ni libera inventario.
-El código se entrega privadamente al comprador. La pieza se numera en el registro digital, por orden
+El código se entrega privadamente al comprador: la aplicación admite el enlace de entrega
+`https://www.holyshirt.uy/certificado#code=HS-<32 HEX>`. El fragmento se lee en el navegador,
+se retira de la barra de direcciones y rellena el formulario; el comprador pulsa Verificar.
+No se envía el código en la URL de las solicitudes HTTP y no se recopilan métricas de Analytics
+sobre la página del certificado. El código no requiere PIN. En ensayos privados usar el dominio
+exacto del Preview en vez del dominio público y solo códigos sintéticos. No publicar ni compartir
+códigos reales ajenos; el certificado verifica el registro de edición, no prueba posesión física. La pieza se numera en el registro digital, por orden
 de ventas confirmadas, sin numeración física. Los datos de edición, colección, nombre y talle quedan
 fotografiados al emitir. No se recopilan datos de compradores en el certificado.
 
