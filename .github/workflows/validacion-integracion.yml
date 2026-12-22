@@ -39,6 +39,7 @@ jobs:
               ./node_modules/.bin/next build --webpack
               node scripts/check-manual-preview.mjs
               node scripts/check-early-access-http.mjs
+              node scripts/check-private-preopening-http.mjs
               node scripts/capture-manual-preview.mjs
               node scripts/capture-manual-preview.mjs --prelaunch
               node scripts/capture-manual-preview.mjs --prelaunch-whatsapp
