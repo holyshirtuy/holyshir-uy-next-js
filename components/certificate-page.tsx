@@ -1,12 +1,39 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { PublicCertificate } from '@/lib/certificate-verification'
 import { CertificateForm, CertificateResult, type CertificateState } from './certificate-lookup'
 import { useSitePreferences } from './site-preferences'
 
-export function CertificateLayout({ initialState }: { initialState: CertificateState }) {
+export function CertificateLayout({ initialState, enabled = false }: { initialState: CertificateState; enabled?: boolean }) {
   const { t } = useSitePreferences()
   const [state, setState] = useState(initialState)
+  const pending = useRef<AbortController | null>(null)
+  useEffect(() => () => pending.current?.abort(), [])
+
+  async function verify(code: string, pin: string) {
+    pending.current?.abort()
+    const controller = new AbortController()
+    pending.current = controller
+    setState({ kind: 'checking' })
+    try {
+      const response = await fetch('/api/certificates/verify', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, pin }), cache: 'no-store', signal: controller.signal,
+      })
+      const data = response.ok ? await response.json() as PublicCertificate : null
+      if (controller.signal.aborted) return
+      if (response.ok && data?.status === 'active') setState({ kind: 'verified', certificate: data })
+      else if (response.status === 404 || response.status === 400) setState({ kind: 'invalid' })
+      else if (response.status === 429) setState({ kind: 'limited' })
+      else setState({ kind: 'unavailable' })
+    } catch {
+      if (!controller.signal.aborted) setState({ kind: 'connection' })
+    } finally {
+      if (pending.current === controller) pending.current = null
+    }
+  }
+
   return <main className="certificate-page editorial-container">
     <div className="certificate-intro">
       <p className="certificate-meta font-mono" lang="en">03 / AUTHENTICITY</p>
@@ -16,7 +43,8 @@ export function CertificateLayout({ initialState }: { initialState: CertificateS
     <div className="certificate-layout">
       <section className="certificate-query" aria-label={t('verifySection')}>
         <p className="certificate-query-index certificate-meta font-mono" aria-hidden="true">01 / {t('verifySection')}</p>
-        <CertificateForm variant="editorial" state={state} onCredentialsChange={() => {
+        <CertificateForm variant="editorial" state={state} onVerify={enabled ? verify : undefined} onCredentialsChange={() => {
+          pending.current?.abort()
           if (state.kind !== 'disabled') setState({ kind: 'initial' })
         }} />
       </section>
@@ -32,6 +60,7 @@ export function CertificateLayout({ initialState }: { initialState: CertificateS
   </main>
 }
 
-export function CertificatePage() {
-  return <CertificateLayout initialState={{ kind: 'disabled' }} />
+export function CertificatePage({ enabled = false }: { enabled?: boolean } = {}) {
+  return <CertificateLayout initialState={{ kind: enabled ? 'initial' : 'disabled' }} enabled={enabled} />
 }
+
