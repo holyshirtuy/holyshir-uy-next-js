@@ -22,7 +22,7 @@ declare
   snapshot jsonb;
   global_limited boolean := false;
 begin
-  insert into public.collections(id,slug,name,active) values(d,'cert-test-'||d,'DROP SINTÉTICO',true);
+  insert into public.collections(id,slug,name,active) values(d,'drop-999','DROP SINTÉTICO',true);
   insert into public.products(id,collection_id,slug,name,category,price,currency,edition_size,active)
     values(p,d,'cert-test-'||p,'Remera sintética','remeras',1,'UYU',2,true);
   perform hs_ops.apply(gen_random_uuid(),'register',d);
@@ -43,7 +43,7 @@ begin
   a := (hs_ops.apply(gen_random_uuid(),'hold',d,p,'S')->>'allocation')::uuid;
   perform hs_ops.apply(sale_key,'sell',d,p_allocation=>a);
   cert := hs_ops.certificate_for_sale(a);
-  if cert is null or cert->>'piece_number' <> '1' or cert->>'edition_size' <> '2' or cert->>'size' <> 'S' then
+  if cert is null or cert->>'code' !~ '^HS-999-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$' or cert->>'piece_number' <> '1' or cert->>'edition_size' <> '2' or cert->>'size' <> 'S' then
     raise exception 'incorrect_certificate';
   end if;
   perform hs_ops.apply(sale_key,'sell',d,p_allocation=>a);
@@ -51,11 +51,11 @@ begin
   b := (hs_ops.apply(gen_random_uuid(),'hold',d,p,'M')->>'allocation')::uuid;
   perform hs_ops.apply(gen_random_uuid(),'sell',d,p_allocation=>b);
   second_cert := hs_ops.certificate_for_sale(b);
-  if second_cert->>'piece_number' <> '2' or second_cert->>'code' = cert->>'code' then raise exception 'second_certificate'; end if;
+  if second_cert->>'code' !~ '^HS-999-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$' or second_cert->>'piece_number' <> '2' or second_cert->>'code' = cert->>'code' then raise exception 'second_certificate'; end if;
   snapshot := hs_ops.verify_certificate(cert->>'code', repeat('a',64))->'certificate';
   if snapshot is null or snapshot->>'status' <> 'active' or snapshot->>'piece_number' <> '1'
     or snapshot ?| array['code','allocation_id','buyer_email','buyer_display_name'] then raise exception 'invalid_public_contract'; end if;
-  if hs_ops.verify_certificate('HS-00000000000000000000000000000000', repeat('a',64))->>'kind' <> 'invalid' then raise exception 'unknown_code'; end if;
+  if hs_ops.verify_certificate('HS-999-2222-2222-2222', repeat('a',64))->>'kind' <> 'invalid' then raise exception 'unknown_code'; end if;
   if not hs_ops.revoke_certificate(a) then raise exception 'revocation_failed'; end if;
   if hs_ops.verify_certificate(cert->>'code', repeat('a',64))->>'kind' <> 'invalid' then raise exception 'revoked_certificate_visible'; end if;
   if hs_ops.revoke_certificate(a) then raise exception 'revocation_not_idempotent'; end if;
@@ -77,7 +77,7 @@ begin
   end if;
   -- A single origin must not exceed 20 attempts across different codes.
   for attempt in 1..20 loop
-    if hs_ops.verify_certificate('HS-' || upper(replace(gen_random_uuid()::text,'-','')), repeat('c',64))->>'kind' <> 'invalid' then
+    if hs_ops.verify_certificate('HS-999-ZZZZ-YYYY-' || translate(lpad(to_hex(attempt),4,'0'),'01abcdef','GHABCDEF'), repeat('c',64))->>'kind' <> 'invalid' then
       raise exception 'origin_budget_early';
     end if;
   end loop;
@@ -86,7 +86,7 @@ begin
   end if;
   -- Distinct origins/codes still share the aggregate budget.
   for attempt in 1..301 loop
-    if hs_ops.verify_certificate('HS-' || upper(replace(gen_random_uuid()::text,'-','')),
+    if hs_ops.verify_certificate('HS-999-ZZZZ-XXXX-' || translate(lpad(to_hex(attempt),4,'0'),'01abcdef','GHABCDEF'),
       lpad(to_hex(1000+attempt),64,'0'))->>'kind' = 'limited' then
       global_limited := true;
       exit;

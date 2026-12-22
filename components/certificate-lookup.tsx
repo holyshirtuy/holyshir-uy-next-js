@@ -15,7 +15,7 @@ const verificationMessages = {
 
 export type CertificateState = { kind: keyof typeof verificationMessages } | { kind: 'verified'; certificate: PublicCertificate }
 
-export function CertificateForm({ variant = 'home', state, onCredentialsChange, onVerify, issuedCode, onCodeChange }: { variant?: 'home' | 'editorial'; state: CertificateState; onCredentialsChange?: () => void; onVerify?: (code: string, pin: string) => void; issuedCode?: string; onCodeChange?: (code: string) => void }) {
+export function CertificateForm({ variant = 'home', state, onCredentialsChange, onVerify, issuedCode, onCodeChange }: { variant?: 'home' | 'editorial'; state: CertificateState; onCredentialsChange?: () => void; onVerify?: (code: string) => void; issuedCode?: string; onCodeChange?: (code: string) => void }) {
   const { t } = useSitePreferences()
   const id = useId()
   const issued = issuedCode !== undefined
@@ -27,21 +27,19 @@ export function CertificateForm({ variant = 'home', state, onCredentialsChange, 
       event.preventDefault()
       if (!onVerify || disabled) return
       const data = new FormData(event.currentTarget)
-      onVerify(String(data.get('code') ?? ''), String(data.get('pin') ?? ''))
+      onVerify(String(data.get('code') ?? ''))
     }} onChange={onCredentialsChange} aria-describedby={editorial || state.kind === 'disabled' ? `${id}-note` : undefined} aria-busy={busy}>
     <label htmlFor={`${id}-code`}>{t(editorial ? 'editorialCode' : 'certificateCode')}</label>
-    <div className="input-row"><input disabled={disabled} id={`${id}-code`} name="code" type="text" value={issuedCode} onChange={issued ? event => onCodeChange?.(event.target.value) : undefined} autoComplete="off" spellCheck={false} placeholder={t('codeExample')} required maxLength={128} aria-invalid={invalid || undefined} /></div>
-    {!issued && <><label htmlFor={`${id}-pin`}>{t(editorial ? 'editorialPin' : 'pin')}</label>
-    <div className="input-row"><input disabled={disabled} id={`${id}-pin`} name="pin" type="password" inputMode="numeric" autoComplete="off" placeholder={editorial ? '••••' : t('pinHint')} maxLength={128} aria-invalid={invalid || undefined} /></div></>}
+    <div className="input-row"><input disabled={disabled} id={`${id}-code`} name="code" type="text" value={issuedCode} onChange={issued ? event => onCodeChange?.(event.target.value) : undefined} autoComplete="off" spellCheck={false} placeholder={t('codeExample')} required maxLength={32} aria-invalid={invalid || undefined} /></div>
     <Button size="site-control" type={onVerify ? "submit" : "button"} disabled={disabled} className="campaign-cta">{t(busy ? 'checking' : editorial ? 'editorialVerify' : 'verify')}<ArrowUpRight aria-hidden="true" data-icon="inline-end" /></Button>
     {(editorial || state.kind === 'disabled') && <p id={`${id}-note`} className="provisional-note">
-      {editorial && <span>{t(issued ? 'certificateCodeHelp' : 'certificatePinHelp')}</span>}
+      {editorial && <span>{t('certificateCodeHelp')}</span>}
       {state.kind === 'disabled' && (editorial ? <strong>{t('verifyPaused')}</strong> : t('verifyPaused'))}
     </p>}
   </form>
 }
 
-export function CertificateResult({ state }: { state: CertificateState }) {
+export function CertificateResult({ state, code }: { state: CertificateState; code?: string }) {
   const { t } = useSitePreferences()
   const certificate = state.kind === 'verified' && state.certificate.status === 'active' ? state.certificate : null
   const kind = state.kind === 'verified' ? 'unavailable' : state.kind
@@ -55,6 +53,7 @@ export function CertificateResult({ state }: { state: CertificateState }) {
     {certificate ? <div role="status" className="certificate-piece">
       {certificate.product_name && <h3>{certificate.product_name}</h3>}
       {certificate.collection_name && <p className="certificate-meta font-mono">{certificate.collection_name}</p>}
+      {code && <p className="certificate-meta font-mono">{code}</p>}
     </div> : <p role={error ? 'alert' : 'status'} className="certificate-message">{t(verificationMessages[kind === 'disabled' ? 'initial' : kind])}</p>}
     <dl>
       <div><dt>{t('piece')}</dt><dd>{certificate?.piece_number ?? '—'}{certificate?.edition_size != null && ` / ${certificate.edition_size}`}</dd></div>

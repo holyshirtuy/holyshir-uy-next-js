@@ -1,11 +1,14 @@
-/** The code stays in the fragment, never in a request URL. */
-export function certificateCodeFromHash(hash: string): string | null {
-  const match = /^#code=(HS-[0-9a-f]{32})$/i.exec(hash)
-  return match ? match[1].toUpperCase() : null
-}
-
-export function certificateLink(code: string): string | null {
+const pattern = /^HS-[0-9]{3}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$/
+export function normalizeCertificateCode(code: string): string | null {
   const normalized = code.trim().toUpperCase()
-  return /^HS-[0-9A-F]{32}$/.test(normalized)
-    ? `https://www.holyshirt.uy/certificado#code=${normalized}` : null
+  return pattern.test(normalized) ? normalized : null
+}
+export function certificateCodeFromHash(hash: string): string | null {
+  if (!hash.startsWith('#code=')) return null
+  const raw = hash.slice(6)
+  return raw.length === 21 && raw === raw.trim() ? normalizeCertificateCode(raw) : null
+}
+export function certificateLink(code: string): string | null {
+  const normalized = normalizeCertificateCode(code)
+  return normalized ? `https://www.holyshirt.uy/certificado#code=${normalized}` : null
 }

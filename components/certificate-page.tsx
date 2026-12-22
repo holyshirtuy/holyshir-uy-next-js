@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { certificateCodeFromHash } from '@/lib/certificate-link'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { certificateCodeFromHash, normalizeCertificateCode } from '@/lib/certificate-link'
 import type { PublicCertificate } from '@/lib/certificate-verification'
 import { CertificateForm, CertificateResult, type CertificateState } from './certificate-lookup'
 import { useSitePreferences } from './site-preferences'
@@ -11,31 +11,20 @@ export function CertificateLayout({ initialState, enabled = false }: { initialSt
   const [state, setState] = useState(initialState)
   const pending = useRef<AbortController | null>(null)
   const [code, setCode] = useState('')
-  useEffect(() => {
-    if (!enabled) return
-    function receiveLink() {
-      const linkedCode = certificateCodeFromHash(window.location.hash)
-      if (!linkedCode) return
-      pending.current?.abort()
-      setCode(linkedCode)
-      setState({ kind: 'initial' })
-      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
-    }
-    receiveLink()
-    window.addEventListener('hashchange', receiveLink)
-    return () => window.removeEventListener('hashchange', receiveLink)
-  }, [enabled])
-  useEffect(() => () => pending.current?.abort(), [])
 
-  async function verify(code: string, pin: string) {
+  const verify = useCallback(async (code: string) => {
     pending.current?.abort()
+    if (!enabled) return
+    const normalized = normalizeCertificateCode(code)
+    if (!normalized) { setState({ kind: 'invalid' }); return }
+    setCode(normalized)
     const controller = new AbortController()
     pending.current = controller
     setState({ kind: 'checking' })
     try {
       const response = await fetch('/api/certificates/verify', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, pin }), cache: 'no-store', signal: controller.signal,
+        body: JSON.stringify({ code: normalized }), cache: 'no-store', signal: controller.signal,
       })
       const data = response.ok ? await response.json() as PublicCertificate : null
       if (controller.signal.aborted) return
@@ -48,7 +37,27 @@ export function CertificateLayout({ initialState, enabled = false }: { initialSt
     } finally {
       if (pending.current === controller) pending.current = null
     }
-  }
+  }, [enabled])
+  useEffect(() => {
+    if (!enabled) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    function receiveLink() {
+      clearTimeout(timer)
+      const linkedCode = certificateCodeFromHash(window.location.hash)
+      if (!linkedCode) return
+      timer = setTimeout(() => {
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+        void verify(linkedCode)
+      }, 0)
+    }
+    receiveLink()
+    window.addEventListener('hashchange', receiveLink)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('hashchange', receiveLink)
+      pending.current?.abort()
+    }
+  }, [enabled, verify])
 
   return <main className="certificate-page editorial-container">
     <div className="certificate-intro">
@@ -66,7 +75,7 @@ export function CertificateLayout({ initialState, enabled = false }: { initialSt
       </section>
       <section className="certificate-output" aria-label={t('result')}>
         <p className="certificate-meta font-mono"><span className="certificate-output-index" aria-hidden="true">02 / </span>{t('result')}</p>
-        <CertificateResult state={state} />
+        <CertificateResult state={state} code={code} />
       </section>
       <aside className="certificate-help" aria-labelledby="certificate-help-title">
         <h2 id="certificate-help-title">{t('certificateHelp')}</h2>
