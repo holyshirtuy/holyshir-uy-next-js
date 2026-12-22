@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - codex/holyshirt-integracion
+      - codex/inventario-certificados
 permissions:
   contents: read
 jobs:
@@ -50,3 +51,4 @@ jobs:
           path: visual-evidence/
           if-no-files-found: error
           retention-days: 3
+

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { prelaunchMode } from '@/lib/prelaunch'
 import type { Metadata } from 'next'
+import { issuedCertificateConfig } from '@/lib/issued-certificate-config'
 import { CertificatePage } from '@/components/certificate-page'
 
 export const dynamic = 'force-dynamic'
@@ -11,5 +12,6 @@ export const metadata: Metadata = {
 
 export default function Page() {
  if (prelaunchMode(process.env)) redirect('/acceso-anticipado')
-  return <CertificatePage />
+  return <CertificatePage enabled={Boolean(issuedCertificateConfig())} />
 }
+

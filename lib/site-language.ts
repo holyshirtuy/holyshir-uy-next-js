@@ -62,6 +62,7 @@ const copy = {
   certificateInitial: ['El certificado digital muestra el origen y la edición original de tu pieza.', 'The digital certificate shows the origin and original edition of your piece.'],
   verifySection: ['Verificar', 'Verify'], editorialVerify: ['Verificar pieza', 'Verify piece'],
   editorialCode: ['Código del certificado', 'Certificate code'], editorialPin: ['PIN de verificación (si corresponde)', 'Verification PIN (if applicable)'],
+  certificateCodeHelp: ['Usá el código único de tu certificado. No necesitás un PIN.', 'Use your certificate’s unique code. No PIN is required.'],
   certificatePinHelp: ['El PIN se solicita si la pieza lo requiere.', 'A PIN is required if one is assigned to the piece.'],
   certificateVerifiedFirst: ['Pieza', 'Piece'], certificateVerifiedSecond: ['Verificada.', 'Verified.'],
   certificateDigitalFirst: ['Certificado', 'Digital'], certificateDigitalSecond: ['Digital.', 'Certificate.'],

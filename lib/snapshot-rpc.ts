@@ -62,6 +62,12 @@ export function stagingCatalogReader(env: Environment, request: typeof fetch = f
 
 export function readCommercialSnapshot() {
  const env = process.env
+ if (env.HS_SNAPSHOT_TARGET === 'production' || env.HS_SNAPSHOT_TARGET === 'staging') {
+  // Explicit target selects the existing private PostgreSQL snapshot adapter.
+  // An unavailable or disabled target must never fall back to legacy REST.
+  return import('./snapshot-postgres').then(({ readCommercialSnapshot }) => readCommercialSnapshot())
+ }
  const origin = env.HS_SNAPSHOT_IMAGE_ORIGIN === STAGING_ORIGIN ? STAGING_ORIGIN : undefined
  return readPublicCatalogLease(stagingCatalogReader(env), undefined, origin)
 }
+

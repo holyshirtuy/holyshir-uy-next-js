@@ -13,7 +13,7 @@ export const approvedManualPhotos: readonly string[] = []
 
 export function manualLaunchConfig(env: Environment, approvedPhotos: readonly string[] = approvedManualPhotos): ManualLaunch | null {
  if (env.HS_PRELAUNCH_MODE === '1') return null
- if (env.HS_CATALOG_RPC_ENABLED === '1') return null
+ if (env.HS_CATALOG_RPC_ENABLED === '1' || env.HS_SNAPSHOT_TARGET === 'production' || env.HS_SNAPSHOT_TARGET === 'staging') return null
  if (env.HS_MANUAL_LAUNCH_MODE === 'preview' && env.VERCEL !== '1') return { mode: 'preview', photos: [], whatsapp: null }
  if (env.HS_MANUAL_LAUNCH_MODE !== 'consultation') return null
  const number = env.HS_MANUAL_WHATSAPP_NUMBER ?? ''
@@ -57,3 +57,4 @@ export function manualWhatsApp(launch: ManualLaunch, size: string, locale: Local
   : 'Hi, I’m interested in DROP 001 in size ' + size + '. Can we confirm availability, reservation and shipping?'
  return 'https://wa.me/' + launch.whatsapp + '?text=' + encodeURIComponent(message + '\nhttps://holyshirt.uy/producto/' + manualSlug)
 }
+
