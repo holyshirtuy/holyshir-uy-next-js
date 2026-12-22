@@ -25,7 +25,7 @@ export function manualLaunchConfig(env: Environment, approvedPhotos: readonly st
 
 export function manualProduct(launch: ManualLaunch, locale: Locale = 'es'): PublicProduct {
  return {
-  slug: manualSlug, name: 'DROP 001', category: 'remeras', price: 1290, currency: 'UYU',
+  slug: manualSlug, name: 'DROP 001', category: 'remeras', price: 1390, currency: 'UYU',
   description: locale === 'es'
    ? 'Remera blanca. Corte oversize. 100% algodón. Edición limitada de 15 unidades, sin reposición.'
    : 'White tee. Oversized fit. 100% cotton. Limited edition of 15 pieces, no restock.',

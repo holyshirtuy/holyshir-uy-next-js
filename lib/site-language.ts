@@ -18,6 +18,8 @@ const copy = {
   gallery: ['Galería del producto', 'Product gallery'], photo: ['Foto', 'Photo'], flatPhoto: ['Vista de la prenda sin modelo', 'Garment flat lay'],
   switchView: ['Cambiar vista', 'Switch view'], lifestyle: ['Lifestyle', 'Lifestyle'], productPhoto: ['Producto', 'Product'],
   editionOf: ['Edición de', 'Edition of'], pieces: ['piezas', 'pieces'], colorLabel: ['Color', 'Color'], sizeGuide: ['Guía de talles', 'Size guide'],
+  drop001DeliveryTitle: ['Envío y retiro', 'Delivery and pickup'],
+  drop001Delivery: ['Envíos dentro de Montevideo con cargo adicional. También podés coordinar el retiro. Los detalles y el costo de envío se confirman por WhatsApp antes de la compra.', 'Delivery within Montevideo for an additional fee. Pickup can also be arranged. Delivery details and costs are confirmed via WhatsApp before purchase.'],
   drop001Material: ['100% algodón. Corte oversize.', '100% cotton. Oversized fit.'],
   unconfirmedGuide: ['Aún no hay medidas confirmadas para esta prenda.', 'Confirmed measurements are not available for this piece yet.'],
   materialsCare: ['Materiales y cuidados', 'Materials and care'], unconfirmedCare: ['No hay información confirmada de materiales y cuidados.', 'Confirmed material and care details are not available.'],
