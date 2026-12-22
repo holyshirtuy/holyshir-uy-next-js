@@ -51,7 +51,7 @@ await run('preview', async () => {
   console.log('PREVIEW PASS', path)
  }
  const es = await (await fetch(origin + '/producto/remera-oversize-drop-001')).text()
- assert.match(es, /1[.\s]?290/)
+ assert.match(es, /1[.\s]?390/)
  assert.match(es, /100% algodón/)
  assert.match(es, /Vista previa/)
  assert.match(es, /<button[^>]+disabled/)
