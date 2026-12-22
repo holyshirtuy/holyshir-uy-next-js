@@ -5,6 +5,7 @@ on:
       - codex/holyshirt-integracion
       - codex/inventario-certificados
       - codex/certificados-nfc
+      - codex/drop001-ficha-lanzamiento
 permissions:
   contents: read
 jobs:

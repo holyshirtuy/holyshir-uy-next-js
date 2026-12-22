@@ -49,6 +49,7 @@ function ProductAccordion({ product }: { product: PublicProduct }) {
   const items = [
     { id: 'materiales', title: t('materialsCare'), body: isDrop001 ? t('drop001Material') : t('unconfirmedCare') },
     { id: 'guia-de-talles', title: t('sizeGuide'), body: t('unconfirmedGuide') },
+    ...(isDrop001 ? [{ id: 'envio-y-retiro', title: t('drop001DeliveryTitle'), body: t('drop001Delivery') }] : []),
     { id: 'autenticidad', title: t('authenticity'), body: t('verifyPaused') },
   ]
   return <div className="store-accordion">{items.map(({ id, title, body }) => <details key={id} id={id}>
