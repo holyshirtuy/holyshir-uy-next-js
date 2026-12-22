@@ -22,8 +22,13 @@ Una venta válida emite automáticamente un certificado en la misma transacción
 también falla la venta. La reserva vence a las 24 horas; la venta tardía continúa requiriendo revisión
 manual. La revocación del certificado por el director no reabre una venta ni libera inventario.
 El código se entrega privadamente al comprador: la aplicación admite el enlace de entrega
-`https://www.holyshirt.uy/certificado#code=HS-<32 HEX>`. El fragmento se lee en el navegador,
-se retira de la barra de direcciones y rellena el formulario; el comprador pulsa Verificar.
+`https://www.holyshirt.uy/certificado#code=HS-001-7KMF-9X2Q-W8TR` (ejemplo ficticio).
+El código contiene el número de drop y doce caracteres aleatorios base32, sin 0, 1, I u O.
+Grabar individualmente ese enlace como registro NDEF URI en la etiqueta NFC de la carta,
+verificar que coincida con el código impreso y, tras la prueba, bloquear la escritura.
+El fragmento se lee en el navegador, se retira de la barra de direcciones y verifica automáticamente.
+La consulta manual usa el mismo código. Una etiqueta NFC convencional puede copiarse; no es prueba
+criptográfica de autenticidad física.
 No se envía el código en la URL de las solicitudes HTTP y no se recopilan métricas de Analytics
 sobre la página del certificado. El código no requiere PIN. En ensayos privados usar el dominio
 exacto del Preview en vez del dominio público y solo códigos sintéticos. No publicar ni compartir
@@ -32,13 +37,14 @@ de ventas confirmadas, sin numeración física. Los datos de edición, colecció
 fotografiados al emitir. No se recopilan datos de compradores en el certificado.
 
 La tabla histórica `public.certificates` queda fuera del nuevo flujo: revisar su fila existente
-antes de considerar una migración. El nuevo verificador solo admite los códigos HS de 32 dígitos
-hexadecimales, nunca los códigos/PIN históricos.
+antes de considerar una migración. El nuevo verificador solo admite el formato de marca HS-DDD-XXXX-XXXX-XXXX, nunca los códigos/PIN históricos.
+Para instalaciones existentes, ejecutar `nfc-v2.sql` dentro de una transacción únicamente si no existen
+certificados emitidos; si ya existen, la migración se detiene sin cambiarlos.
 
 ## Ensayo
 
 En el Supabase sintético ya preparado, comprobar su identidad, ejecutar BEGIN, `install.sql`,
-`test.sql` y ROLLBACK en una sola solicitud. Los fixtures no deben persistir. La instalación
+`test.sql` y ROLLBACK (si el modelo ya está instalado, usar `nfc-v2.sql` en vez de `install.sql`) en una sola solicitud. Los fixtures no deben persistir. La instalación
 es una operación transaccional independiente, sin ejecutar test.sql.
 
 El formulario se habilita únicamente cuando `HS_CERTIFICATE_LOOKUP_ENABLED=1` y la configuración

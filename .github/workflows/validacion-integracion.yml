@@ -4,6 +4,7 @@ on:
     branches:
       - codex/holyshirt-integracion
       - codex/inventario-certificados
+      - codex/certificados-nfc
 permissions:
   contents: read
 jobs:

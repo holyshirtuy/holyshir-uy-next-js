@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { isIP } from 'node:net'
+import { normalizeCertificateCode } from './certificate-link.ts'
 import type { PublicCertificate } from './certificate-verification'
 
 type Verify = (code: string, originHash: string) => Promise<unknown>
@@ -40,9 +41,8 @@ async function readCredentials(request: Request) {
     }
     const input = JSON.parse(Buffer.concat(chunks).toString('utf8'))
     if (!input || typeof input !== 'object' || Array.isArray(input) ||
-        typeof input.code !== 'string' || (input.pin !== undefined && input.pin !== '')) return null
-    const code = input.code.trim().toUpperCase()
-    return /^HS-[0-9A-F]{32}$/.test(code) ? code : null
+        typeof input.code !== 'string' || Object.keys(input).length !== 1) return null
+    return normalizeCertificateCode(input.code)
   } catch {
     return null
   } finally {
