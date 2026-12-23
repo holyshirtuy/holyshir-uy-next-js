@@ -166,6 +166,17 @@ try {
  await assert.rejects(app.query('update hs_early_access_v3.budget set enabled=true'), { code: '42501' })
  assert.equal((await admin.query("select has_function_privilege('anon','hs_early_access_v3.claim_production(uuid,text,text,text,text)','execute') as allowed")).rows[0].allowed, false)
 
+
+ // Exercise the actual additional opt-out function with a disposable FK-cascading delivery table.
+ await admin.query(`create schema hs_rewards; create table hs_rewards.mail_delivery(
+  subscriber_id uuid not null references hs_early_access_v3.subscribers(id) on delete cascade,
+  unsubscribe_digest text not null unique)`)
+ const deliverySql=readFileSync(new URL('../sql/drop001/private-delivery-v1.sql',import.meta.url),'utf8')
+ const aliasSql=deliverySql.match(/create function hs_early_access_v3\.consume_delivery_unsubscribe[\s\S]*?grant execute on function hs_early_access_v3\.consume_delivery_unsubscribe\(text\) to hs_early_access_v3_prod;/)?.[0]
+ assert.ok(aliasSql)
+ await admin.query(aliasSql)
+ await assert.rejects(app.query('select * from hs_rewards.mail_delivery'), {code:'42501'})
+
  const productionOrigin = 'https://www.holyshirt.uy'
  const productionSent = []
  const productionMailer = brevoConfirmationMailer('synthetic-production-key', async (_url, options) => {
@@ -226,6 +237,12 @@ try {
  assert.notEqual(freshWithdrawal, newWithdrawal)
  assert.equal((await productionPost('unsubscribe', { token: newWithdrawal })).status, 202)
  assert.deepEqual(await productionSnapshot(), { confirmed_at: null, withdrawn_at: null, delivery: 'accepted' })
+ const deliveryUnsubscribe=randomBytes(32).toString('base64url')
+ await productionPost('confirm',{token:freshConfirm})
+ await admin.query('insert into hs_rewards.mail_delivery select id,$1 from hs_early_access_v3.subscribers where email=$2',[tokenDigest('unsubscribe',deliveryUnsubscribe),input.email])
+ assert.equal((await productionPost('unsubscribe',{token:deliveryUnsubscribe})).status,202)
+ assert.equal(await productionSnapshot(),undefined)
+ assert.equal((await admin.query('select count(*)::int n from hs_rewards.mail_delivery')).rows[0].n,0)
  assert.equal((await productionPost('unsubscribe', { token: freshWithdrawal })).status, 202)
  assert.equal(await productionSnapshot(), undefined)
  const burst = await Promise.all(Array.from({ length: 8 }, (_, i) => productionRegister(`test-${i}@example.invalid`)))
