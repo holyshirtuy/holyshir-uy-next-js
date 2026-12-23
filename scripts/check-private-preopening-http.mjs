@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { execFileSync,spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdir,writeFile,rm } from 'node:fs/promises'
+import { mkdir,writeFile,rm,rmdir } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 assert.equal(process.env.CI,'true')
 assert.deepEqual(JSON.parse(execFileSync('ip',['-j','link','show'],{encoding:'utf8'})).map(x=>x.ifname),['lo'])
 const origin='http://127.0.0.1:3095'
 const files=['public/drop-001/qa-private-a.png','public/drop-001/qa-private-b.png']
-await mkdir('public/drop-001',{recursive:true})
+const createdDir=await mkdir('public/drop-001',{recursive:true})
 for(const p of files)await writeFile(p,Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV1sAAAAASUVORK5CYII=','base64'),{flag:'wx'})
 const env={PATH:process.env.PATH,HOME:process.env.HOME,NODE_ENV:'production',NEXT_TELEMETRY_DISABLED:'1',HS_PRELAUNCH_MODE:'1',HS_CATALOG_RPC_ENABLED:'0',VERCEL:'1',VERCEL_ENV:'production',VERCEL_GIT_COMMIT_REF:'main',HS_PRIVATE_PREOPEN_ENABLED:'1',HS_PRIVATE_PREOPEN_DB_HOST:'db.xvwgodrpdbqoppgtruna.supabase.co',HS_PRIVATE_PREOPEN_DB_USER:'hs_preopening_app',HS_PRIVATE_PREOPEN_DB_PASSWORD:'synthetic-not-a-password',HS_PRIVATE_PREOPEN_DB_CA:'synthetic-ca',HS_PRIVATE_PREOPEN_WHATSAPP:'59890000000',HS_PRIVATE_PREOPEN_PHOTOS:'/drop-001/qa-private-a.png,/drop-001/qa-private-b.png'}
 const child=spawn(process.execPath,['--require','./scripts/private-preopening-fixture.cjs','node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','3095'],{env,stdio:'inherit'})
@@ -43,4 +43,5 @@ try {
  child.kill('SIGTERM');await Promise.race([end,delay(2000)])
  if(child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL')
  for(const p of files)await rm(p,{force:true})
+ if(createdDir)await rmdir('public/drop-001')
 }
