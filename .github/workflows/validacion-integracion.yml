@@ -35,6 +35,7 @@ jobs:
               ./node_modules/.bin/next typegen
               ./node_modules/.bin/tsc --noEmit
               node --test lib/*.test.mjs
+              node scripts/drop001-delivery.mjs --test
               bash scripts/check-early-access-db.sh
               ./node_modules/.bin/next build --webpack
               node scripts/check-manual-preview.mjs
