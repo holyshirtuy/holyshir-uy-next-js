@@ -18,7 +18,7 @@ export async function GET(req:Request){
   if(error||!data.user)return response({error:'unauthorized'},401)
   const claims=JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString('utf8'))
   if(!adminIdentityAllowed(data.user,claims,c.owner))return response({error:'unauthorized'},403)
-  if(!db){const pool=new Pool({host:c.host,port:5432,user:'hs_admin_reader',password:c.password,database:'postgres',ssl:{ca:c.ca,rejectUnauthorized:true,servername:c.host},max:2,connectionTimeoutMillis:2000,idleTimeoutMillis:5000,options:'-c statement_timeout=2500 -c lock_timeout=1000'});pool.on('error',()=>{});db={password:c.password,ca:c.ca,pool}}
+  if(!db){const pool=new Pool({host:c.host,port:5432,user:c.reader,password:c.password,database:'postgres',ssl:{ca:c.ca,rejectUnauthorized:true,servername:c.host},max:2,connectionTimeoutMillis:2000,idleTimeoutMillis:5000,options:'-c statement_timeout=2500 -c lock_timeout=1000'});pool.on('error',()=>{});db={password:c.password,ca:c.ca,pool}}
   if(db.password!==c.password||db.ca!==c.ca)return response({error:'unavailable'},503)
   const r=await db.pool.query("select case when session_user='hs_admin_reader' and current_user=session_user then hs_admin.snapshot() end as snapshot")
   return r.rows[0]?.snapshot?response(r.rows[0].snapshot):response({error:'unavailable'},503)

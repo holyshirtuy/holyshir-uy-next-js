@@ -25,7 +25,7 @@ export async function POST(req:Request){
   let args:ReturnType<typeof operationPayload>
   try{args=operationPayload(JSON.parse(body))}catch{return response({error:'invalid_payload'},400)}
   if(!args)return response({error:'invalid_payload'},400)
-  if(!db){const pool=new Pool({host:c.host,port:5432,user:'hs_admin_writer',password,database:'postgres',ssl:{ca:c.ca,rejectUnauthorized:true,servername:c.host},max:1,connectionTimeoutMillis:2000,idleTimeoutMillis:5000,options:'-c statement_timeout=6000 -c lock_timeout=2000'});pool.on('error',()=>{});db={password,ca:c.ca,pool}}
+  if(!db){const pool=new Pool({host:c.host,port:5432,user:c.writer,password,database:'postgres',ssl:{ca:c.ca,rejectUnauthorized:true,servername:c.host},max:1,connectionTimeoutMillis:2000,idleTimeoutMillis:5000,options:'-c statement_timeout=6000 -c lock_timeout=2000'});pool.on('error',()=>{});db={password,ca:c.ca,pool}}
   if(db.password!==password||db.ca!==c.ca)return response({error:'unavailable'},503)
   const r=await db.pool.query('select hs_admin.operate($1::text,$2::uuid,$3::text,$4::uuid,$5::text,$6::text,$7::boolean,$8::uuid) result',args)
   return response(r.rows[0].result)
