@@ -17,7 +17,7 @@ export default async function PrivatePreopeningPage() {
       <div className="space-y-6 md:sticky md:top-24 md:self-start">
         <h1 className="text-5xl font-semibold tracking-tight">DROP 001.</h1>
         <p className="font-mono text-sm">EDITION OF 15 PIECES / NO RESTOCK</p>
-        <p className="text-2xl">$1.290 UYU</p>
+        <p className="text-2xl">$1.390 UYU</p>
         <p>{en?'White oversized tee. 100% cotton.':'Remera blanca oversize. 100% algodón.'}</p>
         <p>{en?'Choose a size to ask about availability. Your invitation does not reserve a piece.':'Elegí un talle para consultar disponibilidad. Tu invitación no reserva una pieza.'}</p>
         <div className="grid grid-cols-4 gap-2">{['S','M','L','XL'].map(size=><a key={size}

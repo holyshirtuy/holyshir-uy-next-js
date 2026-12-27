@@ -56,7 +56,7 @@ begin
  insert into pg_temp.t_subscribers values(s1,'discount@example.invalid','en',now()-interval '2 hours',null);
  insert into pg_temp.r_beneficiary(id,subscriber_id) values(b1,s1),(b2,s2);
  insert into pg_temp.r_coupon(beneficiary_id,kind,percent) values(b1,'second_chance',15);
- insert into pg_temp.r_coupon(beneficiary_id,kind,credit_minor) values(b2,'founding_member',12900);
+ insert into pg_temp.r_coupon(beneficiary_id,kind,credit_minor) values(b2,'founding_member',13900);
  update pg_temp.r_settings set issuance_enabled=true,finalized_at=now();
  insert into pg_temp.t_collections values(did,'drop-001');
  insert into pg_temp.t_drop_control values(did,'open');

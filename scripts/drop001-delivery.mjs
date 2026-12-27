@@ -13,7 +13,7 @@ export function message(kind,row) {
   if(!/^[0-9a-f]{64}$/.test(row.code)||!Number.isFinite(new Date(row.public_at).getTime()))throw Error('invalid invitation')
   const expires=new Intl.DateTimeFormat(es?'es-UY':'en-GB',{dateStyle:'long',timeStyle:'short',timeZone:'America/Montevideo'}).format(new Date(row.public_at))
   subject='DROP 001 — Your private access'
-  text=es?('DROP 001. BE THERE FIRST.\n\nTu acceso privado está disponible hasta '+expires+' (Montevideo).\n15 piezas. Sin reposición. $1.290 UYU.\n\nAccedé con tu enlace individual: '):('DROP 001. BE THERE FIRST.\n\nYour private access is available until '+expires+' (Montevideo time).\n15 pieces. No restock. UYU 1,290.\n\nUse your individual link: ')
+  text=es?('DROP 001. BE THERE FIRST.\n\nTu acceso privado está disponible hasta '+expires+' (Montevideo).\n15 piezas. Sin reposición. $1.390 UYU.\n\nAccedé con tu enlace individual: '):('DROP 001. BE THERE FIRST.\n\nYour private access is available until '+expires+' (Montevideo time).\n15 pieces. No restock. UYU 1,390.\n\nUse your individual link: ')
   text+=origin+'/preapertura#'+row.code+'\n\n'+(es?'El acceso no garantiza una unidad. La disponibilidad se confirma al reservar por WhatsApp. No compartas tu enlace.':'Access does not guarantee stock. Availability is confirmed when reserving via WhatsApp. Do not share your link.')
  }else if(kind==='discount'){
   if(!/^HS-[0-9A-F]{32}$/.test(row.code))throw Error('invalid coupon')
