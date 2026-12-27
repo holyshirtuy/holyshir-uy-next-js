@@ -5,7 +5,7 @@
   "packageManager": "pnpm@12.3.4",
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/check-commerce-connection.mjs && next build",
+    "build": "node scripts/check-commerce-connection.mjs && node scripts/check-admin-writer-connection.mjs && next build",
     "start": "next start"
   },
   "dependencies": {

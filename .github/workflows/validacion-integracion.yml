@@ -6,6 +6,7 @@ on:
       - codex/inventario-certificados
       - codex/certificados-nfc
       - codex/holyshirt-admin-production
+      - codex/admin-writer-connection
 permissions:
   contents: read
 jobs:
