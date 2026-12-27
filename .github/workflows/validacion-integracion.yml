@@ -5,6 +5,7 @@ on:
       - codex/holyshirt-integracion
       - codex/inventario-certificados
       - codex/certificados-nfc
+      - codex/holyshirt-admin-production
 permissions:
   contents: read
 jobs:
@@ -38,6 +39,7 @@ jobs:
               ./node_modules/.bin/next build --webpack
               node scripts/check-manual-preview.mjs
               node scripts/check-early-access-http.mjs
+              node scripts/check-admin-http.mjs
               node scripts/capture-manual-preview.mjs
               node scripts/capture-manual-preview.mjs --prelaunch
               node scripts/capture-manual-preview.mjs --prelaunch-whatsapp

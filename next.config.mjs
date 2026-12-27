@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  serverExternalPackages: ['pg'],
   images: {
     unoptimized: true,
   },
@@ -21,6 +22,12 @@ const nextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ],
       },
+      ...['/admin/:path*', '/api/admin/:path*'].map(source => ({source, headers: [
+        { key: 'Referrer-Policy', value: 'no-referrer' },
+        { key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' },
+        { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        { key: 'X-Frame-Options', value: 'DENY' },
+      ]})),
       {
         source: '/acceso-anticipado/:action(confirmar|baja)',
         headers: [

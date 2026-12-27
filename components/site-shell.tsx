@@ -49,6 +49,8 @@ function MobileNavigation({ prelaunch }: { prelaunch: boolean }) {
 
 export function SiteHeader({ prelaunch = false }: { prelaunch?: boolean }) {
   const { t } = useSitePreferences()
+  const pathname = usePathname()
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) return null
   return <header className="site-header" id="inicio">
     <div className="site-banner font-mono"><span lang="en">INDEPENDENT STREETWEAR / NO RESTOCKS</span><Link href="/arrepentimiento" className="consumer-header-link" lang="es" prefetch={false}>Botón de arrepentimiento</Link></div>
     <div className="header-inner editorial-container">
@@ -65,6 +67,7 @@ export function SiteHeader({ prelaunch = false }: { prelaunch?: boolean }) {
 export function SiteFooter({ prelaunch = false }: { prelaunch?: boolean }) {
   const { t, locale } = useSitePreferences()
   const pathname = usePathname()
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) return null
   return <footer className="site-footer">
     <div className="editorial-container footer-inner">
       <div className="footer-main">
