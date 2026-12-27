@@ -7,6 +7,7 @@ on:
       - codex/certificados-nfc
       - codex/holyshirt-admin-production
       - codex/admin-writer-connection
+      - codex/drop001-preapertura-privada
 permissions:
   contents: read
 jobs:
@@ -36,10 +37,12 @@ jobs:
               ./node_modules/.bin/next typegen
               ./node_modules/.bin/tsc --noEmit
               node --test lib/*.test.mjs
+              node scripts/drop001-delivery.mjs --test
               bash scripts/check-early-access-db.sh
               ./node_modules/.bin/next build --webpack
               node scripts/check-manual-preview.mjs
               node scripts/check-early-access-http.mjs
+              node scripts/check-private-preopening-http.mjs
               node scripts/check-admin-http.mjs
               node scripts/capture-manual-preview.mjs
               node scripts/capture-manual-preview.mjs --prelaunch

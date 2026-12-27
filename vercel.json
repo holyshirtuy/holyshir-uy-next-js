@@ -4,8 +4,8 @@
       "codex/holyshirt-integracion": false,
       "codex/inventario-certificados": false,
       "codex/holyshirt-admin-production": false,
-      "codex/admin-writer-connection": false
+      "codex/admin-writer-connection": false,
+      "codex/drop001-preapertura-privada": false
     }
   }
 }
-

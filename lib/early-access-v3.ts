@@ -95,6 +95,7 @@ export function postgresProductionSubscriberRepository(pool: Pick<Pool, 'query'>
   },
   async consume(purpose, digest) {
    await pool.query('select hs_early_access_v3.consume_production_link($1,$2)', [purpose, digest])
+   if (purpose === 'unsubscribe') await pool.query('select hs_early_access_v3.consume_delivery_unsubscribe($1)', [digest])
   },
  }
 }
