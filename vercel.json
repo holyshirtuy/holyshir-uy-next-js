@@ -2,8 +2,8 @@
   "git": {
     "deploymentEnabled": {
       "codex/holyshirt-integracion": false,
-      "codex/inventario-certificados": false
+      "codex/inventario-certificados": false,
+      "codex/holyshirt-admin": false
     }
   }
 }
-

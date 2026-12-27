@@ -22,7 +22,7 @@ const nextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ],
       },
-      ...['/preapertura', '/api/preapertura'].map(source => ({source, headers: [
+      ...['/preapertura', '/api/preapertura', '/admin/:path*', '/api/admin/:path*'].map(source => ({source, headers: [
         { key: 'Referrer-Policy', value: 'no-referrer' },
         { key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' },
         { key: 'X-Robots-Tag', value: 'noindex, nofollow' },

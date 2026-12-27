@@ -6,6 +6,7 @@ on:
       - codex/inventario-certificados
       - codex/certificados-nfc
       - codex/drop001-preapertura-privada
+      - codex/holyshirt-admin
 permissions:
   contents: read
 jobs:
@@ -41,6 +42,7 @@ jobs:
               node scripts/check-manual-preview.mjs
               node scripts/check-early-access-http.mjs
               node scripts/check-private-preopening-http.mjs
+              node scripts/check-admin-http.mjs
               node scripts/capture-manual-preview.mjs
               node scripts/capture-manual-preview.mjs --prelaunch
               node scripts/capture-manual-preview.mjs --prelaunch-whatsapp
