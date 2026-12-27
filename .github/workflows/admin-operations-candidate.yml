@@ -1,0 +1,38 @@
+name: Admin operations candidate PG17
+on:
+  pull_request:
+    branches: ['**']
+    paths:
+      - 'db/admin-operations-candidate.sql'
+      - 'db/admin-operations-qa/**'
+      - '.github/workflows/admin-operations-candidate.yml'
+permissions:
+  contents: read
+jobs:
+  postgres-17:
+    runs-on: ubuntu-latest
+    services:
+      pg:
+        image: postgres:17
+        env:
+          POSTGRES_USER: supabase_admin
+          POSTGRES_PASSWORD: synthetic-ci-only
+          POSTGRES_DB: postgres
+        options: >-
+          --health-cmd "pg_isready -U supabase_admin -d postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test transient privileges with real service login
+        env:
+          CID: ${{ job.services.pg.id }}
+        run: |
+          set -euo pipefail
+          pg() { docker exec -i -e PGPASSWORD="$2" "$CID" psql -h 127.0.0.1 -U "$1" -d postgres -v ON_ERROR_STOP=1; }
+          pg supabase_admin synthetic-ci-only < db/admin-operations-qa/fixture.sql
+          pg postgres synthetic-postgres-only < db/admin-operations-candidate.sql
+          echo "alter role hs_admin_writer login password 'synthetic-writer-only';" | pg postgres synthetic-postgres-only
+          pg hs_admin_writer synthetic-writer-only < db/admin-operations-qa/disabled.sql
+          echo "update hs_admin.operation_control set enabled=true;" | pg postgres synthetic-postgres-only
+          pg hs_admin_writer synthetic-writer-only < db/admin-operations-qa/enabled.sql
+          echo "do \$\$ begin if pg_has_role('postgres','hs_operator','USAGE') or exists(select 1 from pg_auth_members where member='hs_admin_writer'::regrole) then raise exception 'persistent privilege'; end if; end \$\$;" | pg postgres synthetic-postgres-only

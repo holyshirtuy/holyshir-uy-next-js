@@ -7,7 +7,7 @@ export function SiteAnalytics() {
   return <Analytics beforeSend={event => {
     try {
       const url = new URL(event.url)
-      if (url.pathname === '/certificado' || url.pathname.startsWith('/certificado/')) return null
+      if (url.pathname === '/certificado' || url.pathname.startsWith('/certificado/') || url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return null
       return event
     } catch { return null }
   }} />
